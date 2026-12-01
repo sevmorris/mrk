@@ -28,8 +28,9 @@ bash ~/Projects/.claude/skills/repo-standards/scripts/audit.sh KeyVault # one or
 bash ~/Projects/.claude/skills/repo-standards/scripts/audit.sh -v       # plus why each n/a is n/a
 ```
 
-It lists the repositories with `gh`, skipping archived repos and forks. It
-matches local clones by their `origin` URL, not by folder name. It looks for
+It lists the repositories with `gh`, skipping archived repos and forks, except
+the forks in `OWN_FORKS`: forks the owner ships as projects of their own (§4).
+It matches local clones by their `origin` URL, not by folder name. It looks for
 them in `~/Projects`, `~/mrk` and `~/.mrk` (mrk-prefs is `~/.mrk/preferences`),
 and reads the bare `~/Projects/DoublEnder-cloud.git` through its working tree,
 as `decloud` does. It prints:
@@ -125,6 +126,20 @@ shows it as `n/a` with that reason:
 - **DoublEnder-Windows** is exempt from `ci-matrix`. It ships for Windows and
   Linux only and builds nothing for the Mac, so its CI tests where it ships:
   Ubuntu 24.04 and Windows Server 2025.
+
+**Big Louie Browser** (`big-louie-browser`) is handled by three lists at the
+top of `scripts/audit.sh`, not by `EXEMPT` lines, and by one general rule. It is a GitHub fork
+of `duckduckgo/apple-browsers`, so no audit listed it until 2026-12-01:
+- `OWN_FORKS` makes the audit list it.
+- `REBASED`: each rebase onto upstream force-pushes `seven`, its default
+  branch, so `branch-rules` asks only for the "seven and main: no deletion"
+  ruleset. Never add the no-force-push rule there.
+- `RELEASE_SCRIPT`: its release script is `scripts/scweg-release.sh`, which
+  runs the tests of what the fork changes before every release. That is what
+  `tests-in-ci` counts.
+- It keeps Actions off, since it carries upstream's 87 workflows. The audit
+  ignores the workflows of any repository with Actions turned off, so they
+  can't make it look tested, and its `ci-*` checks read `n/a`.
 
 Add an exemption rather than leave a gap standing, and write the reason. A gap
 the owner has decided to keep is a decision, and the reason stops the next pass

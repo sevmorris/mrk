@@ -44,9 +44,29 @@ trap 'rm -rf "$WORK"' EXIT
 
 # ── Which repositories, and which have a clone here ─────────────────────────────
 
+# Forks are someone else's code and are skipped, except these: forks the owner
+# ships as projects of their own. Big Louie Browser is a GitHub fork of
+# duckduckgo/apple-browsers, and until 2026-12-01 no audit ever listed it.
+OWN_FORKS=(big-louie-browser)
+# Repositories rebased onto an upstream: each rebase force-pushes the default
+# branch, so branch-rules asks only that it can't be deleted.
+# shellcheck disable=SC2034  # read through in_list's nameref
+REBASED=(big-louie-browser)
+# Release scripts that are not release.sh at the root. tests-in-ci reads them.
+declare -A RELEASE_SCRIPT=([big-louie-browser]=scripts/scweg-release.sh)
+in_list() { # name array-name -> true if the array holds the name, ignoring case
+  local -n list=$2; local x
+  for x in "${list[@]}"; do [[ ${x,,} == "${1,,}" ]] && return 0; done
+  return 1
+}
+
+own_forks=$(IFS=,; printf '%s' "${OWN_FORKS[*],,}")
 gh repo list "$OWNER" --limit 500 --json name,visibility,isArchived,isFork,defaultBranchRef \
-  --jq '.[] | select(.isArchived | not) | select(.isFork | not)
-        | [.name, (.visibility | ascii_downcase), (.defaultBranchRef.name // "")] | @tsv' \
+  --jq '.[] | select(.isArchived | not)
+        | [.name, (.visibility | ascii_downcase), (.defaultBranchRef.name // ""), (.isFork | tostring)] | @tsv' \
+  | awk -F'\t' -v own="$own_forks" '
+      BEGIN { n = split(own, o, ","); for (i = 1; i <= n; i++) keep[o[i]] = 1 }
+      $4 == "false" || tolower($1) in keep { print $1 "\t" $2 "\t" $3 }' \
   | sort -f > "$WORK/repos"
 if (( ${#ONLY[@]} )); then
   # Exact names, ignoring case. A grep -w word match let FL2601 select
@@ -161,6 +181,10 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
   else
     local rules; rules=$(gh api "repos/$OWNER/$r/rules/branches/$def" --jq '[.[].type] | join(",")' 2>/dev/null)
     if [[ $rules == *non_fast_forward* && $rules == *deletion* ]]; then out branch-rules yes
+    elif in_list "$r" REBASED && [[ $rules == *deletion* ]]; then
+      out branch-rules yes "no deletion; force pushes allowed, since it is rebased onto upstream"
+    elif in_list "$r" REBASED; then
+      out branch-rules -- "add a no-deletion ruleset on $def (rebased onto upstream, so force pushes stay allowed)"
     else out branch-rules -- "add the no-force-push, no-deletion ruleset on $def"; fi
   fi
 
@@ -226,6 +250,12 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
 
   # tests-in-ci and ci-current, from the workflows as pushed
   local wf; wf=$(sed -nE '/^\.github\/workflows\/[^/]+\.ya?ml$/p' <<<"$tree")
+  # With Actions turned off, no workflow runs, so none counts: Big Louie
+  # Browser carries upstream's 87 and keeps Actions off.
+  local no_wf="no workflows"
+  if [[ -n $wf && $(gh api "repos/$OWNER/$r/actions/permissions" --jq '.enabled' 2>/dev/null) == false ]]; then
+    wf=""; no_wf="Actions is off, so no workflow runs"
+  fi
   local wftext="" one pr_runs=0 nocancel=""
   if [[ -n $wf ]]; then
     while IFS= read -r f; do
@@ -240,20 +270,23 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
       fi
     done <<<"$wf"
   fi
-  if [[ -z $wf ]]; then out ci-cancel n/a "no workflows"
+  if [[ -z $wf ]]; then out ci-cancel n/a "$no_wf"
   elif (( ! pr_runs )); then out ci-cancel n/a "no workflow runs on pull requests"
   elif [[ -z $nocancel ]]; then out ci-cancel yes
   else out ci-cancel -- "${nocancel% }: a new push leaves the old run going (mrk's ci.yml has the concurrency block)"; fi
   # A command split with trailing backslashes is one command: `xcodebuild \`
   # on one line and `test` four lines down is how both app workflows run it.
   local runs_tests='xcodebuild[^#]*[[:space:]]test([[:space:]]|$)|swift test|go test|npm (run )?test|npx vitest|vitest run|pytest|ci-check|make check'
+  local rs=${RELEASE_SCRIPT[$r]:-release.sh}
   wftext=$(awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' <<<"$wftext")
   if has '(^|/)[A-Za-z0-9]+Tests/|(^|/)tests?/|_test\.go$|\.test\.[jt]s$|\.spec\.[jt]s$|(^|/)vitest\.config'; then
     if $GREP -qE "$runs_tests" <<<"$wftext"; then
       out tests-in-ci yes
-    elif has '^release\.sh$' && gh api "repos/$OWNER/$r/contents/release.sh?ref=$def" --jq '.content' 2>/dev/null \
+    elif has "^${rs//./\\.}\$" && gh api "repos/$OWNER/$r/contents/$rs?ref=$def" --jq '.content' 2>/dev/null \
          | base64 -d 2>/dev/null | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' | $GREP -qE "$runs_tests"; then
-      out tests-in-ci yes "release.sh runs them"
+      out tests-in-ci yes "$rs runs them"
+    elif [[ $no_wf == Actions* ]]; then
+      out tests-in-ci -- "has tests and nothing runs them, and Actions is off: have $rs run them"
     elif [[ $vis == public ]]; then
       out tests-in-ci -- "has tests and nothing runs them: port WaxOnWaxOff's ci.yml"
     else
@@ -283,7 +316,7 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
     else out ci-matrix -- "${gaps%; } (WaxOnWaxOff's ci.yml has the matrix, DoublEnder's the Intel leg)"; fi
   fi
 
-  if [[ -z $wf ]]; then out ci-current n/a "no workflows"
+  if [[ -z $wf ]]; then out ci-current n/a "$no_wf"
   else
     local stale="" a v m
     while read -r a v; do
