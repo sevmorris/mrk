@@ -11,9 +11,9 @@
 # an empty line is ignored. To find a file's type: mdls -name kMDItemContentType FILE
 
 # Web: DuckDuckGo is the browser.
-scheme:http	com.duckduckgo.macos.browser
-scheme:https	com.duckduckgo.macos.browser
-public.html	com.duckduckgo.macos.browser
+scheme:http	com.sevmorris.scwegbrowser
+scheme:https	com.sevmorris.scwegbrowser
+public.html	com.sevmorris.scwegbrowser
 
 # Audio: Media Opener asks first (assets/media-opener). MP3, MPEG-4 audio
 # (.m4a, and protected .m4p), WAV, AIFF, AIFC, MP2, FLAC and AAC.
