@@ -279,11 +279,19 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
   local runs_tests='xcodebuild[^#]*[[:space:]]test([[:space:]]|$)|swift test|go test|npm (run )?test|npx vitest|vitest run|pytest|ci-check|make check'
   local rs=${RELEASE_SCRIPT[$r]:-release.sh}
   wftext=$(awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' <<<"$wftext")
+  # The release script is read into a variable before it is searched. Piped
+  # straight into grep -q, grep stops at its first match, awk dies of SIGPIPE,
+  # and under pipefail the test fails: until 2026-12-01 a script that runs its
+  # tests early in a long file read as running none.
+  local rstext=""
+  if has "^${rs//./\\.}\$"; then
+    rstext=$(gh api "repos/$OWNER/$r/contents/$rs?ref=$def" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null \
+             | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }')
+  fi
   if has '(^|/)[A-Za-z0-9]+Tests/|(^|/)tests?/|_test\.go$|\.test\.[jt]s$|\.spec\.[jt]s$|(^|/)vitest\.config'; then
     if $GREP -qE "$runs_tests" <<<"$wftext"; then
       out tests-in-ci yes
-    elif has "^${rs//./\\.}\$" && gh api "repos/$OWNER/$r/contents/$rs?ref=$def" --jq '.content' 2>/dev/null \
-         | base64 -d 2>/dev/null | awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' | $GREP -qE "$runs_tests"; then
+    elif [[ -n $rstext ]] && $GREP -qE "$runs_tests" <<<"$rstext"; then
       out tests-in-ci yes "$rs runs them"
     elif [[ $no_wf == Actions* ]]; then
       out tests-in-ci -- "has tests and nothing runs them, and Actions is off: have $rs run them"
