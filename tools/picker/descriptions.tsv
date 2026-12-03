@@ -65,7 +65,6 @@ mediainfo	Display technical information about media files
 moreutils	Useful Unix utilities: sponge, vidir, ts, and more
 nano	Simple terminal text editor
 nanorc	Syntax highlighting configurations for nano
-nasm	Netwide Assembler (NASM) is an 80x86 assembler
 ncdu	Disk usage analyzer with ncurses interface
 nethogs	Monitor network bandwidth usage per process
 nmap	Network exploration and security auditing tool
