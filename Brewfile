@@ -61,6 +61,7 @@ brew "deno"
 brew "go"
 brew "gradle"
 brew "openjdk"
+brew "openssl@3"
 brew "pipx"
 brew "pyenv"
 

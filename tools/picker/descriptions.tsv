@@ -75,6 +75,7 @@ openaudible	Audible audiobook manager and converter
 openjdk	OpenJDK — open-source Java Development Kit
 openmtp	Android file transfer for macOS
 openssh	OpenSSH client and server for secure remote access
+openssl@3	Cryptography and SSL/TLS Toolkit
 pandoc	Universal document converter
 paperkey	Extract GnuPG secret keys for offline paper backup
 piezo	Effortless audio recording from any application
