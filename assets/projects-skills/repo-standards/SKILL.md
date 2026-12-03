@@ -95,7 +95,7 @@ JSON
 
 **Licences follow the family.** Most apps are GPL-3.0: WaxOnWaxOff, ClipHack
 (and ClipHack-releases), FilmStrip, Barkeep and PasswordGen (`ppg`).
-DoublEnder, DoublEnder-Windows, KeyVault and Dipstick are MIT. The
+DoublEnder, KeyVault and Dipstick are MIT. The
 tools, guides and sites are MIT: mrk, sevmac, homebrew-tap, dead-city-sf,
 wp-sim-93 and the Raspberry Pi guide. A new app has no one family to follow, so
 ask: Dipstick went MIT to match mrk, which it is a front end for.
@@ -123,9 +123,6 @@ shows it as `n/a` with that reason:
   sharing DoublEnder's working tree, so a README would collide with
   DoublEnder's, and its code is only built and tested inside that tree.
 - **mrk-prefs** has no README. It is a data store that `snapshot-prefs` writes.
-- **DoublEnder-Windows** is exempt from `ci-matrix`. It ships for Windows and
-  Linux only and builds nothing for the Mac, so its CI tests where it ships:
-  Ubuntu 24.04 and Windows Server 2025.
 
 **Big Louie Browser** (`big-louie-browser`) is handled by three lists at the
 top of `scripts/audit.sh`, not by `EXEMPT` lines, and by one general rule. It is a GitHub fork
