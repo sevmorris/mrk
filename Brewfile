@@ -113,7 +113,6 @@ cask "dropbox", greedy: true
 cask "firefox", greedy: true
 cask "google-chrome", greedy: true
 cask "google-drive", greedy: true
-cask "helium-browser", greedy: true
 cask "kindle-previewer", greedy: true
 cask "raycast", greedy: true
 cask "swift-publisher", greedy: true
