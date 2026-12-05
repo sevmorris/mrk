@@ -34,6 +34,7 @@ missing ones as a list, and the repo state a release would trip over.
 | Guard | Prevents | Applies to |
 |---|---|---|
 | `notes-gate` | Publishing a bare commit list where a written changelog entry exists. ClipHack 1.25.5 shipped that way. | every app |
+| `ci-gate` | Releasing a commit CI has not proven green, or has not finished testing. The script asks GitHub for the run of `.github/workflows/ci.yml` on `HEAD` (the newest, if a push and a pull request both ran) and stops unless it completed with success, at the end of preflight, before the tests, the version bump and notarization. It filters by the workflow's path, not its name: an unfiltered query also returns the Pages deployment run, which is green on commits where CI is red, as on Transcoder's ccb95bd. It cannot vouch for the bump and docs commits the script makes later, which CI sees only after the push. `--allow-red-ci` is the override. WaxOnWaxOff had it from 2026-07-25; the other eight got it on 2026-12-05, after Barkeep 1.19.3 went out with nothing asking about CI. Magic Backup Machine has no CI: its script stops instead if a `ci.yml` appears, until the gate is ported. | apps with a CI workflow |
 | `notary` | Discovering a missing keychain profile after a clean build. A profile cannot be exported, so every new Mac hits this. | every app |
 | `notary-lock` | A locked screen reported as a missing profile. notarytool's credentials live in the data-protection keychain, which locks with the screen; on 2026-09-24 a 4 a.m. release went looking for a profile that was there all along. | every app |
 | `py3-subproc` | dmgbuild importing fine and then segfaulting on its first subprocess, shipping an unstyled DMG. | dmgbuild only |
@@ -68,8 +69,9 @@ DoublEnder Cloud has a row of its own: it is released by
 private overlay, not by a `release.sh`, so the search for those never found it.
 Until 2026-10-04 its DMG went out unsigned and its app unstapled, the two things
 `dmg-signed` and `app-stapled` exist to catch. The guards about tags, pushes,
-notes and GitHub release pages are n/a for it, and `exit-trap`, `tests` and
-`min-macos` look for the Cloud scripts' own form of each. `signal-trap` looks
+notes and GitHub release pages are n/a for it, as is `ci-gate`, since no CI
+builds the private overlay. `exit-trap`, `tests` and `min-macos` look for the
+Cloud scripts' own form of each. `signal-trap` looks
 for `release.sh`'s form, which the Cloud scripts took on 2026-11-14: their
 restore used to be the INT and TERM trap too, so Ctrl-C restored twice and
 exited 253. Their restore also returns rather than calling `exit`, because after
@@ -89,9 +91,10 @@ by nearly any failure.
 1. **Write the changelog entry first**, then `release-notes/v<version>.md` with
    the same prose. The gate refuses to release without it. Reaching for
    `--generated-notes` should feel like a decision, because it is one.
-2. Commit and push everything, and let CI go green. The scripts that check CI
-   check `HEAD`. Every script then runs the test suite itself, with this Mac's
-   Xcode, before the version bump; `--skip-tests` is for an emergency only.
+2. Commit and push everything, and let CI go green. Every script with a CI
+   workflow checks the `ci.yml` run on `HEAD` and stops if it is unfinished or
+   red; `--allow-red-ci` overrides it. Every script then runs the test suite
+   itself, with this Mac's Xcode, before the version bump; `--skip-tests` is for an emergency only.
 3. Run it under `caffeinate`, because notarization is long and a sleeping Mac
    fails it:
 
