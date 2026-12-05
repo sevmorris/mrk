@@ -57,6 +57,7 @@ while IFS= read -r f; do REPOS+=("$(dirname "$f")"); done < <(
 # verdict.
 GUARDS=(
   "notes-gate|NOTES_FILE"
+  "ci-gate|actions/runs?head_sha="
   "notary|NOTARY_PROFILE"
   "notary-lock|screen_locked"
   "py3-subproc|cannot start a subprocess"
@@ -107,6 +108,11 @@ for d in "${REPOS[@]}"; do
   # architecture.
   xcodeproj=0
   [[ -n $(find "$d" -maxdepth 3 -name '*.xcodeproj' -not -path '*/build/*' 2>/dev/null | head -1) ]] && xcodeproj=1
+  # ci-gate reads the run of .github/workflows/ci.yml for HEAD, so it only means
+  # something for a repo that has that workflow. Magic Backup Machine has no CI;
+  # its script stops instead if a ci.yml ever appears without the gate.
+  hasci=0
+  [[ -f "$d/.github/workflows/ci.yml" ]] && hasci=1
   printf '%-24s' "$name"
   for g in "${GUARDS[@]}"; do
     label="${g%%|*}"; pat="${g#*|}"
@@ -117,6 +123,8 @@ for d in "${REPOS[@]}"; do
     elif [[ $hastests -eq 0 && "$label" == "tests" ]]; then
       printf '%-13s' "n/a"
     elif [[ $xcodeproj -eq 0 && "$label" == "generic-dest" ]]; then
+      printf '%-13s' "n/a"
+    elif [[ $hasci -eq 0 && "$label" == "ci-gate" ]]; then
       printf '%-13s' "n/a"
     elif [[ "$label" == "posix-traps" ]]; then
       if posix_traps_before_exit_trap "$d/release.sh"; then
@@ -140,7 +148,7 @@ done
 # went out unsigned and its app unstapled until 2026-10-04, while every
 # release.sh had both guards. It gets a row of its own. The guards about tags,
 # pushes, release notes and GitHub release pages are n/a: it uploads a DMG and
-# a manifest to Cloud Storage. Three look for the Cloud scripts' own form of the
+# a manifest to Cloud Storage. So is ci-gate: no CI builds the private overlay. Three look for the Cloud scripts' own form of the
 # same protection; signal-trap takes release.sh's own form, which the Cloud
 # scripts adopted on 2026-11-14 (Ctrl-C used to restore twice and exit 253).
 CLOUD_LIB="$PROJECTS/DoublEnder/scripts/release-cloud-lib.sh"
@@ -151,7 +159,7 @@ if [[ -f "$CLOUD_LIB" && -f "$CLOUD_RUN" ]]; then
   for g in "${GUARDS[@]}"; do
     label="${g%%|*}"; pat="${g#*|}"
     case "$label" in
-      notes-gate|main-only|remote-tags|ancestry|atomic-push|v-tag-filter|shared-files|last-per-os|prune-proof)
+      notes-gate|ci-gate|main-only|remote-tags|ancestry|atomic-push|v-tag-filter|shared-files|last-per-os|prune-proof)
         printf '%-13s' "n/a"; continue ;;
       exit-trap)   pat="trap release_cloud_restore_on_exit EXIT" ;;
       tests)       pat="release_cloud_run_unit_tests" ;;
