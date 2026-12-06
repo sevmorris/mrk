@@ -13,10 +13,13 @@ import (
 // tests/fixtures/check-lines.json is the line contract of the five --check
 // modes as data: for each case, the fields and the line mrk_check_line writes
 // for them. The tests here hold lib.sh's encoder and this package's decoder to
-// it. Dipstick and Barkeep keep a copy, byte for byte, and hold their own
-// decoders to the same lines. Until 2026-10-29 each app tested its decoder
-// against lines it wrote by hand, and both decoders passed over lines that mrk
-// writes (audit 22, Z-4, Z-5 and O-1).
+// it. Dipstick keeps a copy, byte for byte, and holds its own decoder to the
+// same lines. Until 2026-10-29 each app tested its decoder against lines it
+// wrote by hand, and both decoders passed over lines that mrk writes (audit 22,
+// Z-4, Z-5 and O-1). Barkeep kept a copy too until it was retired on
+// 2026-12-06, when its Brewfile window became Dipstick's Homebrew window; its
+// copy is no longer compared. The about text still names it, because changing
+// it means changing Dipstick's copy in the same round.
 //
 // The fields are written by hand. The lines are mrk_check_line's: with
 // MRK_UPDATE_FIXTURES=1, TestCheckLinesFixtureIsTheEncoders writes them again.
@@ -33,7 +36,6 @@ const checkLinesAbout = "The line contract of mrk's five --check modes, as data.
 // checkLinesCopies are the copies in the apps, by repository under ~/Projects.
 var checkLinesCopies = map[string]string{
 	"Dipstick": "Tests/DipstickTests/Fixtures/check-lines.json",
-	"Barkeep":  "BarkeepTests/Fixtures/check-lines.json",
 }
 
 type checkLinesFixture struct {

@@ -94,7 +94,8 @@ JSON
 ```
 
 **Licences follow the family.** Most apps are GPL-3.0: WaxOnWaxOff, ClipHack
-(and ClipHack-releases), FilmStrip, Barkeep and PasswordGen (`ppg`).
+(and ClipHack-releases), FilmStrip, Barkeep (retired on 2026-12-06) and
+PasswordGen (`ppg`).
 DoublEnder, KeyVault and Dipstick are MIT. The
 tools, guides and sites are MIT: mrk, sevmac, homebrew-tap, dead-city-sf,
 wp-sim-93 and the Raspberry Pi guide. A new app has no one family to follow, so

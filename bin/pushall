@@ -85,8 +85,8 @@ Cloud overlay, is never committed or pushed, but its unpushed commits,
 stashes and uncommitted changes are named too (not under --projects).
 
 When check-picker-desc fails in mrk, pushall runs it with --fix before it
-commits mrk, so a package added or removed in Barkeep or by hand takes its
-mrk-picker description with it.
+commits mrk, so a package added or removed by hand takes its mrk-picker
+description with it.
 EOF
 }
 
@@ -215,7 +215,7 @@ process_repo() {
 
   report_local_only "$repo" "$label"
 
-  # mrk only: packages that Barkeep or a hand edit added or removed get their
+  # mrk only: packages that a hand edit added or removed get their
   # picker descriptions written before the dirty test below, so a Brewfile
   # already committed without them still gets a commit that adds them.
   if [[ "$repo" == "$MRK_DIR" ]]; then

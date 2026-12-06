@@ -126,12 +126,15 @@ single questions.
   whose last cask leaves, and keep the comment above the first cask section.
   A new section name must survive mrk-picker's `categoryName`: no " & " or
   " / ", and two words at most. `tools/picker/category_test.go` checks this.
-- Barkeep adds `brew "name"`, or `cask "name", greedy: true` — from 1.13.0,
-  because most casks here carry it; 1.12.5 wrote a bare `cask "name"` — after
-  the last entry of the section you pick, or under a new `# Section` comment
-  it makes (Adopt uses `# Adopted`). Refile a line under a comment Barkeep made
-  into its `##` section, add `greedy: true` to a bare cask, and drop the
-  comment.
+- Dipstick's Homebrew window (0.17 and later, which replaced Barkeep) adds
+  through `sync --add`, so its lines land in their sections already. Barkeep
+  before 1.15, retired on 2026-12-06 and still installed on some Macs, wrote
+  the line itself: `brew "name"`, or `cask "name", greedy: true` — from
+  1.13.0, because most casks here carry it; 1.12.5 wrote a bare
+  `cask "name"` — after the last entry of the section you pick, or under a new
+  `# Section` comment it makes (Adopt uses `# Adopted`). Refile a line under a
+  comment Barkeep made into its `##` section, add `greedy: true` to a bare
+  cask, and drop the comment.
 - `config/app-prefs.tsv` (the preferences that snapshot-prefs saves and
   post-install restores), `config/login-items.txt` and
   `config/companion-apps.txt` hold the per-app lists. The manual's table of
