@@ -2,9 +2,10 @@
 # mrk-contract.sh — prove that scripts/mrk-contract says what mrk's scripts
 # take. Audit 22, O-2.
 #
-# Dipstick and Barkeep run scripts/mrk-contract once for each checkout, and
-# give a script an option only when the contract lists it. Then an exit 2 means
-# only that the command line is wrong. So a contract that lists an option that
+# Dipstick (and the Barkeep releases before Dipstick's Homebrew window) run
+# scripts/mrk-contract once for each checkout, and give a script an option
+# only when the contract lists it. Then an exit 2 means only that the command
+# line is wrong. So a contract that lists an option that
 # the script does not take sends a command line that fails, and one that leaves
 # an option out makes an app say that this mrk is too old for it. The document
 # is written by hand in the script, so this test holds it to the scripts:
@@ -106,7 +107,7 @@ def strings(what, value):
     return value
 
 if keys("the document", doc, ["contract", "about", "scripts", "terminal"]):
-    # Raise this with the version, and with what Dipstick and Barkeep read:
+    # Raise this with the version, and with what Dipstick and Barkeep 1.19 read:
     # a change that an older program would misread (scripts/mrk-contract).
     if doc["contract"] != 1 or isinstance(doc["contract"], bool):
         problems.append(f"contract is {doc['contract']!r}, not 1")

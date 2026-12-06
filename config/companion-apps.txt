@@ -28,8 +28,9 @@
 # never came from here: being sandboxed with no network entitlement, it could
 # not check for its own updates, so it was a Homebrew cask. Gearbox is retired
 # too (2026-10-24): its four panes are mrk Settings, a window of Dipstick from
-# 0.4.
-Barkeep.app|sevmorris/Barkeep|Barkeep
+# 0.4. Barkeep is retired too (2026-12-06): mrk's Brewfile is Dipstick's
+# Homebrew window from 0.17. install-apps never deletes an installed copy, and
+# an Intel Mac, or a Brewfile outside mrk, keeps Barkeep 1.19.3.
 ClipHack.app|sevmorris/ClipHack-releases|ClipHack
 Dipstick.app|sevmorris/Dipstick|Dipstick
 DoublEnder.app|sevmorris/DoublEnder|DoublEnder

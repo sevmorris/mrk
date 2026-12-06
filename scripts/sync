@@ -35,7 +35,8 @@ CHECK=0
 DETAILS=0
 
 # One decision made on the command line in place of the picker and the gum
-# prompts, for a program with no terminal to show them on (Barkeep). DECIDE is
+# prompts, for a program with no terminal to show them on (Dipstick's Homebrew
+# window). DECIDE is
 # add, ignore or prune; DECIDE_KIND is formula or cask, from --formula or
 # --cask, or found among the candidates when neither is given. Each decision
 # fills the variables the picker would have filled, and the same code as an
@@ -115,7 +116,7 @@ Usage: scripts/sync [options]
                   new package, so it is slower than --check alone.
 
 One decision, made without the picker or a prompt (for a program, such as
-Barkeep). Each takes one package that --check lists, and refuses any other.
+Dipstick's Homebrew window). Each takes one package that --check lists, and refuses any other.
 With -n it shows what it would do; with -c it commits what it changed, and
 with --push it also pushes that commit. A decision that is done exits 0 when
 --commit or --push cannot commit or push, and says why on stderr.

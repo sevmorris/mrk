@@ -15,7 +15,7 @@ sevmac is a separate public repo publishing two hand-written pages to
 
 - **SMAC-1** (`docs/index.html`) — the narrative guide: new-machine walkthrough, Brewfile
   and preferences workflows, the migration checklist, troubleshooting. Also covers
-  Barkeep and Magic Backup Machine, which this repo does not own.
+  Dipstick's Homebrew window and Magic Backup Machine, which this repo does not own.
 - **SMAC-2** (`docs/daily.html`) — the day-to-day command card.
 
 Hand-written HTML, `.nojekyll`, no build step. Pushing publishes in under a minute.
@@ -31,7 +31,7 @@ Check sevmac in the same session as any of these:
 | A change to the install phases, or their order | SMAC-1 §2.2 New Machine Setup |
 | Anything affecting what moves between machines | SMAC-1 §2.6 Migration Checklist |
 | A change to a daily-driver command (`sync`, `snapshot-prefs`, `pushall`, `mrk-push`, `update-full`, `status`, `mrk-menu`) | SMAC-2 |
-| A change to what mrk does with Barkeep's Brewfile edits (picker descriptions, the line shape mrk accepts) | SMAC-1 §3.3 Barkeep — Interface & Usage |
+| A change to what mrk does with the Brewfile edits of Dipstick's Homebrew window (picker descriptions, the line shape mrk accepts) | SMAC-1 §3.3 Dipstick Homebrew Window — Interface & Usage |
 | A LaunchAgent added, removed or rescheduled | SMAC-2 Table B-1, and SMAC-1 §2.2 "What Phase 3 does" |
 | A change to what `mrk-status` checks | SMAC-2 §E, and SMAC-1 §2.8 |
 
@@ -62,7 +62,7 @@ in BIN-1 or SMAC-1 the same afternoon.
 | Anything affecting what moves between machines | §How to prepare for a new machine |
 | A destructive command gaining or losing a safeguard | its section, and the Caution beside it |
 | A LaunchAgent added or removed | §Phase 3, and the `make uninstall` and `nuke-mrk` rows. In BIN-1: §2.13 mrk-post-install, §2.15 mrk-uninstall and §1.1 nuke-mrk |
-| A Dipstick or Barkeep release that changes what it runs, or where | README §Companion apps, and the manual's section on that app. In BIN-1: the mrk-contract entry, when the app reads mrk-contract differently. In sevmac: SMAC-1 Table 2.7-2 and SMAC-2, where they describe the app. `assets/CLAUDE.md` records the release, and is not enough on its own (audit 24, BB-1) |
+| A Dipstick release that changes what it runs, or where | README §Companion apps, and the manual's section on that app. In BIN-1: the mrk-contract entry, when the app reads mrk-contract differently. In sevmac: SMAC-1 Table 2.7-2 and SMAC-2, where they describe the app. `assets/CLAUDE.md` records the release, and is not enough on its own (audit 24, BB-1) |
 | A change to how Brewfile edits get their picker descriptions (`sync`, `check-picker-desc --fix`, `mrk-push`, `pushall`) | §How to keep the Brewfile current |
 
 **Do not re-document flags in sevmac.** Flags, exit codes and per-command behaviour live

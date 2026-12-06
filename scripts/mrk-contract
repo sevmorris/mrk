@@ -2,7 +2,9 @@
 # mrk-contract — say, as JSON, what mrk's scripts take from a program and what
 # their --check lines hold.
 #
-# Dipstick and Barkeep run mrk's scripts and read their --check lines. Until
+# Dipstick runs mrk's scripts and reads their --check lines: its panes, and
+# from 0.17 its Homebrew window, which took over Barkeep's mrk mode when
+# Barkeep was retired (2026-12-06). Barkeep 1.15 to 1.19 read this too. Until
 # 2026-10-29 the only way for them to learn that a checkout lacked an option
 # was to pass it and read the exit status, and exit 2 means two things: an
 # option the script does not know, and a value it refuses. Dipstick read every
@@ -47,8 +49,9 @@ Options:
   -h, --help      Show this help
 
 mrk-contract takes no options other than --help. It shows one JSON document
-on stdout, exits 0 and changes nothing. The document is for Dipstick and
-Barkeep. For each script that they run, it names the options that the script
+on stdout, exits 0 and changes nothing. The document is for Dipstick, whose
+panes and Homebrew window run mrk's scripts, and for the Barkeep releases
+before it. For each script that they run, it names the options that the script
 takes, the options of one decision, and the fields and words of its --check
 lines. It also names the Make targets that need a terminal, because their
 scripts can start gum, mrk-picker or mrk-menu.

@@ -32,8 +32,8 @@ check-picker-desc compares the packages in the Brewfile against the
 descriptions in tools/picker/descriptions.tsv and fails when either side has an
 entry the other does not, or when a line of either file cannot be read.
 ci-check runs it first. mrk-push and pushall run it with --fix when it fails,
-before they commit, which covers the packages Barkeep and hand edits add and
-remove.
+before they commit, which covers the packages that hand edits add and remove.
+Dipstick's Homebrew window runs --fix itself after each of its own edits.
 EOF
 }
 

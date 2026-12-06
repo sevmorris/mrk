@@ -1379,7 +1379,7 @@ picard_settings() {
 # check-picker-desc holds it to the Brewfile in both directions. mrk-picker
 # embeds it when it is built. Two things write it: sync, as it adds and prunes,
 # and check-picker-desc --fix, for every other way a Brewfile line comes and
-# goes — Barkeep and a hand edit. They share these functions, so a description
+# goes — Dipstick's Homebrew window and a hand edit. They share these functions, so a description
 # is worded and placed one way.
 #
 # The table is plain lines, `name<TAB>description`, in byte order of the name,

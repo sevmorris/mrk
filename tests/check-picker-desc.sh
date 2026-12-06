@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# check-picker-desc.sh — prove that a package added or removed through Barkeep
+# check-picker-desc.sh — prove that a package added or removed outside sync
 # leaves check-picker-desc passing once mrk-push or pushall has committed it.
 #
 # sync writes a package's mrk-picker description as it adds the package, and
-# deletes it as it prunes. Barkeep adds and removes Brewfile lines and writes no
-# description, so until 2026-09-27 every Barkeep add turned CI red until someone
-# described the package by hand. check-picker-desc --fix now describes it in
+# deletes it as it prunes. Dipstick's Homebrew window removes and moves Brewfile
+# lines itself, Barkeep before 1.15 added them too, and a hand edit does either;
+# none of them writes a description. Until 2026-09-27 every Barkeep add turned
+# CI red until someone described the package by hand. The window runs --fix
+# after each edit of its own, but a hand edit or an older Barkeep does not. check-picker-desc --fix now describes it in
 # Homebrew's words and deletes the orphans, and mrk-push and pushall run it
 # whenever the check fails, before they commit.
 #
@@ -87,8 +89,10 @@ mkrepo() {
   git -C "$d" push -q -u origin main 2>/dev/null
 }
 
-# barkeep_add DIR KIND NAME SECTION [bare] — what BrewfileViewModel.add()
-# writes: the canonical line after the last entry of SECTION, or at the end
+# barkeep_add DIR KIND NAME SECTION [bare] — what Barkeep's
+# BrewfileViewModel.add() wrote before 1.15, and still writes outside mrk mode.
+# Dipstick's Homebrew window has no add of its own: it adds through sync --add.
+# The line: the canonical line after the last entry of SECTION, or at the end
 # under a new `# SECTION` when no entry is in it. "Adopt" adds through the same
 # path, under Adopted. A section is named as Barkeep names it: a comment line
 # with one `#` dropped, so mrk's `## Casks - Audio` is `# Casks - Audio`. From
@@ -123,8 +127,9 @@ open(path, 'w').write('\n'.join(lines) + '\n')
 PY
 }
 
-# barkeep_remove DIR KIND NAME — what "Remove from Brewfile" does, and from
-# Barkeep 1.13.0 "Uninstall and Remove from Brewfile" once brew has uninstalled.
+# barkeep_remove DIR KIND NAME — what "Remove from Brewfile" does in Dipstick's
+# Homebrew window (BrewfileViewModel.remove), as in Barkeep before it, and
+# "Uninstall and Remove from Brewfile" once brew has uninstalled.
 barkeep_remove() {
   python3 - "$1/Brewfile" "$2" "$3" <<'PY'
 import sys
@@ -162,10 +167,11 @@ print(next(c for c in re.findall(r'^cask "([^"]+)"', s, re.M) if c not in f))
 PY
 )"
 
-# barkeep_session DIR — the edits one sitting in Barkeep makes: adopt a cask,
-# add a formula and a cask into the sections the Brewfile already has, and
-# remove a cask. zq-studio is added as Barkeep 1.12.5 added it, with no
-# greedy: true, since that version is still installed on some Macs.
+# barkeep_session DIR — the edits one sitting makes with no description: adopt
+# a cask, add a formula and a cask into the sections the Brewfile already has,
+# as an older Barkeep did, and remove a cask, as Dipstick's Homebrew window
+# does. zq-studio is added as Barkeep 1.12.5 added it, with no greedy: true,
+# since that version is still installed on some Macs.
 barkeep_session() {
   barkeep_add "$1" cask zq-adopted Adopted
   barkeep_add "$1" brew zqtool "# CLI Tools - Media"
@@ -182,7 +188,7 @@ descs "$(T "$R")" > "$W/before"
 barkeep_session "$R"
 
 # The copy of Barkeep's add() is only as good as its likeness: each line in the
-# shape and the place Barkeep puts it.
+# shape and the place Barkeep put it.
 section_of() { awk -v want="$1" '/^## /{ s = $0 } $0 == want { print s; exit }' "$R/Brewfile"; }
 if grep -qx 'cask "zq-adopted", greedy: true' "$R/Brewfile" && grep -qx 'cask "zq-studio"' "$R/Brewfile" \
    && [[ "$(grep -A1 -x '# Adopted' "$R/Brewfile" | tail -1)" == 'cask "zq-adopted", greedy: true' ]] \
@@ -386,7 +392,7 @@ else
   fail "check-picker-desc fails on what mrk-push pushed"
 fi
 
-# The Barkeep session committed with a plain `git commit` before the push. The
+# The session committed with a plain `git commit` before the push. The
 # Brewfile no longer differs from HEAD, which is the trigger the first version
 # had, so it pushed the gap to GitHub.
 M="$W/mp-committed"

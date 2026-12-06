@@ -285,8 +285,8 @@ gate "dock setup" "$REPO_ROOT/tests/dock-setup.sh"
 # it also builds the real helper into a throwaway HOME:
 gate "default-apps" "$REPO_ROOT/tests/default-apps.sh"
 
-# scripts/mrk-contract, which Dipstick and Barkeep read before they give a
-# script an option: each option it lists is one the script's parser and help
+# scripts/mrk-contract, which Dipstick reads before it gives a script an
+# option: each option it lists is one the script's parser and help
 # take, and each word is in the help. The six tests above hold each --check
 # line to its fields and words. Audit 22, O-2.
 gate "mrk-contract" "$REPO_ROOT/tests/mrk-contract.sh"
