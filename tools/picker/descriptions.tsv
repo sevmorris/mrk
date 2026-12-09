@@ -28,6 +28,7 @@ deno	Secure JavaScript/TypeScript runtime by the Deno team
 disk-drill	Data recovery software and disk health monitoring
 dockutil	Command-line tool for managing Dock items — used by make dock
 dropbox	Cloud storage and file synchronization service
+etcher	Tool to flash OS images to SD cards & USB drives
 etrecheckpro	macOS system maintenance and diagnostics tool
 farrago	Robust, rapid-fire soundboard for Mac
 fastfetch	Fast, customizable system information display

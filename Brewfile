@@ -125,6 +125,7 @@ cask "android-platform-tools", greedy: true
 cask "appcleaner", greedy: true
 cask "balenaetcher", greedy: true
 cask "disk-drill", greedy: true
+cask "etcher", greedy: true
 cask "etrecheckpro", greedy: true
 cask "keka", greedy: true
 cask "keyboardcleantool", greedy: true
