@@ -43,6 +43,33 @@ posix_traps_before_exit_trap() {
   ' "$1"
 }
 
+# head-guard is about placement too. On 2026-12-10, during ClipHack 1.34.6,
+# another session ran `git switch -c` in the clone while the release was
+# notarizing, and the release commits and that branch's HEAD went to main. So
+# every `git commit` the script makes needs an assert_head_unmoved call after
+# the commit before it, a record_release_commit straight after it, and the push
+# an assert after the last commit; the tag and the push must name
+# $RELEASE_HEAD, not HEAD. A guard defined and never called, a commit left
+# unchecked or unrecorded, or a push of HEAD reads as missing.
+head_guard_placed() {
+  awk '
+    /^[[:space:]]*#/ { next }
+    /^[[:space:]]*assert_head_unmoved\(\)/ { def = 1; next }
+    /^[[:space:]]*assert_head_unmoved[[:space:]]/ { if (pending) bad = 1; armed = 1; next }
+    /^[[:space:]]*record_release_commit[[:space:]]*$/ { pending = 0; next }
+    /^[[:space:]]*git[[:space:]]+commit([[:space:]]|$)/ {
+      if (!armed || pending) bad = 1
+      armed = 0; pending = 1; commits++; next
+    }
+    /^[[:space:]]*git[[:space:]]+tag[[:space:]]+"\$TAG"/ { if ($0 !~ /RELEASE_HEAD/) bad = 1; next }
+    /git[[:space:]]+push[[:space:]].*--atomic/ {
+      if (!armed || pending || $0 !~ /RELEASE_HEAD/) bad = 1
+      armed = 0; pushes++
+    }
+    END { exit !(def && commits && pushes && !bad) }
+  ' "$1"
+}
+
 # Repos with a release.sh, found rather than listed, so a new app appears here
 # without editing this script.
 REPOS=()
@@ -62,6 +89,7 @@ GUARDS=(
   "notary-lock|screen_locked"
   "py3-subproc|cannot start a subprocess"
   "main-only|Releases are cut from main only"
+  "head-guard|assert_head_unmoved"
   "remote-tags|fetch --tags"
   "ancestry|merge-base --is-ancestor"
   "atomic-push|push --atomic"
@@ -133,6 +161,13 @@ for d in "${REPOS[@]}"; do
         printf '%-13s' "--"
         MISSING_REPORT+="  $name: $label"$'\n'
       fi
+    elif [[ "$label" == "head-guard" ]]; then
+      if head_guard_placed "$d/release.sh"; then
+        printf '%-13s' "yes"
+      else
+        printf '%-13s' "--"
+        MISSING_REPORT+="  $name: $label"$'\n'
+      fi
     elif $GREP -q -- "$pat" "$d/release.sh" 2>/dev/null; then
       printf '%-13s' "yes"
     else
@@ -159,7 +194,7 @@ if [[ -f "$CLOUD_LIB" && -f "$CLOUD_RUN" ]]; then
   for g in "${GUARDS[@]}"; do
     label="${g%%|*}"; pat="${g#*|}"
     case "$label" in
-      notes-gate|ci-gate|main-only|remote-tags|ancestry|atomic-push|v-tag-filter|shared-files|last-per-os|prune-proof)
+      notes-gate|ci-gate|main-only|head-guard|remote-tags|ancestry|atomic-push|v-tag-filter|shared-files|last-per-os|prune-proof)
         printf '%-13s' "n/a"; continue ;;
       exit-trap)   pat="trap release_cloud_restore_on_exit EXIT" ;;
       tests)       pat="release_cloud_run_unit_tests" ;;
