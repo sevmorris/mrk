@@ -273,7 +273,7 @@ fi
 
 # ── 5. Read only, and nothing left behind ─────────────────────────────────────
 
-if grep -vE '^(-currentHost )?(domains|export [^ ]+ [^ ]+)$' "$W/calls" | grep -q .; then
+if grep -q . < <(grep -vE '^(-currentHost )?(domains|export [^ ]+ [^ ]+)$' "$W/calls"); then
   fail "defaults was asked for more than domains and export:"; sed 's/^/    /' "$W/calls"
 else
   pass "defaults was asked for domains and export, nothing else"

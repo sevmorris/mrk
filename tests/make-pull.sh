@@ -255,7 +255,7 @@ fi
 
 # ── 10. Nothing ran for real ─────────────────────────────────────────────────
 
-if grep -vE '^sudo -n -v ?$' "$W/calls" | grep -q .; then
+if grep -q . < <(grep -vE '^sudo -n -v ?$' "$W/calls"); then
   fail "a stub other than sudo -n -v was called:"; sed 's/^/    /' "$W/calls"
 else
   pass "no sudo, defaults, osascript, launchctl, chsh or open call beyond sudo -n -v"

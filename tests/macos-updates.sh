@@ -53,7 +53,7 @@ repo_guards() {
     fail "assets/topgrade.toml no longer disables \"system\" — topgrade would run softwareupdate --install --all"
   fi
 
-  if make -n -C "$REPO_ROOT" updates 2>/dev/null | grep -q '/bin/macos-updates'; then
+  if grep -q '/bin/macos-updates' < <(make -n -C "$REPO_ROOT" updates 2>/dev/null); then
     pass "make updates runs macos-updates"
   else
     fail "make updates does not run bin/macos-updates"

@@ -183,7 +183,7 @@ pushed_value() { # FILE KEY — KEY's value in the pushed copy of sevmorris-apps
 
 fixtures dark a 0 0
 snap
-if (( RC == 0 )) && [[ "$(pushed)" == 1 ]] && last_files | grep -qx 'sevmorris-apps/io.github.sevmorris.Alpha.plist' \
+if (( RC == 0 )) && [[ "$(pushed)" == 1 ]] && grep -qx 'sevmorris-apps/io.github.sevmorris.Alpha.plist' < <(last_files) \
    && grep -q 'io.github.sevmorris.Beta.plist (new)' "$W/out" && clean; then
   pass "the first run commits and pushes every export"
 else
@@ -335,8 +335,8 @@ fi
 
 fixtures light b 6 0 gamma
 snap
-if (( RC == 0 )) && [[ "$(pushed)" == 4 ]] && last_files | grep -qx 'sevmorris-apps/io.github.sevmorris.Gamma.plist' \
-   && ! last_files | grep -q 'Alpha'; then
+if (( RC == 0 )) && [[ "$(pushed)" == 4 ]] && grep -qx 'sevmorris-apps/io.github.sevmorris.Gamma.plist' < <(last_files) \
+   && ! grep -q 'Alpha' < <(last_files); then
   pass "a new plist is committed, though it holds only a Sparkle time"
 else
   fail "a new plist: rc $RC, last commit: $(last_files | tr '\n' ' ')"; show
@@ -371,7 +371,7 @@ fi
 
 snap
 if (( RC == 0 )) && [[ "$(pushed)" == $(( n_pushed + 1 )) && "$(last_files)" == "sevmorris-apps/io.github.sevmorris.KeyVault.plist" ]] \
-   && ! "$REAL_GIT" -C "$ORIGIN" ls-tree -r --name-only HEAD | grep -q KeyVault && clean; then
+   && ! grep -q KeyVault < <("$REAL_GIT" -C "$ORIGIN" ls-tree -r --name-only HEAD) && clean; then
   pass "a KeyVault copy saved before is removed, and the removal pushed"
 else
   fail "the saved KeyVault copy: rc $RC, last commit: $(last_files | tr '\n' ' ')"; show
@@ -432,13 +432,13 @@ snap
 if (( RC == 0 )) && [[ "$(pushed)" == $(( n_pushed + 1 )) && "$(ahead)" == 0 ]] \
    && [[ "$(pushed_value io.github.sevmorris.Alpha.plist theme)" == dark ]] \
    && grep -q 'Pushing 1 commit(s) that an earlier run left unpushed' "$W/out" \
-   && tail -1 "$W/out" | grep -q 'Pushed to' && ! grep -q 'No changes to push' "$W/out" && clean; then
+   && grep -q 'Pushed to' < <(tail -1 "$W/out") && ! grep -q 'No changes to push' "$W/out" && clean; then
   pass "nothing new to commit, one commit unpushed: it is pushed, and the run ends on \"Pushed to\""
 else
   fail "an unpushed commit: rc $RC, $(pushed) commit(s) on the remote, $(ahead) ahead, theme $(pushed_value io.github.sevmorris.Alpha.plist theme)"; show
 fi
 snap
-if (( RC == 0 )) && [[ "$(pushed)" == $(( n_pushed + 1 )) ]] && tail -1 "$W/out" | grep -q 'No changes to push'; then
+if (( RC == 0 )) && [[ "$(pushed)" == $(( n_pushed + 1 )) ]] && grep -q 'No changes to push' < <(tail -1 "$W/out"); then
   pass "and the run after that: \"No changes to push.\", which now means the remote has the last commit"
 else
   fail "the run after the push: rc $RC, $(pushed) commit(s) on the remote"; show
@@ -462,7 +462,7 @@ rc_first=$RC
 "$REAL_GIT" init -q --bare "$ORIGIN2"
 snap2
 if (( rc_first != 0 && RC == 0 )) && [[ "$(pushed2)" == 1 ]] \
-   && grep -q 'Pushing 1 commit(s) that an earlier run left unpushed' "$W/out" && tail -1 "$W/out" | grep -q 'Pushed to'; then
+   && grep -q 'Pushing 1 commit(s) that an earlier run left unpushed' "$W/out" && grep -q 'Pushed to' < <(tail -1 "$W/out"); then
   pass "a first push that failed, so no upstream: the next run pushes the commit"
 else
   fail "a first push that failed: first rc $rc_first, then rc $RC, $(pushed2) commit(s) on the remote"; show
@@ -618,7 +618,7 @@ rm -rf "$H/Library/Containers"
 
 # ── 16. defaults was only ever asked to read, and never about KeyVault ───────
 
-if grep -vE '^(read|export|domains)( |$)' "$W/calls" | grep -q .; then
+if grep -q . < <(grep -vE '^(read|export|domains)( |$)' "$W/calls"); then
   fail "defaults was asked for more than read, export and domains:"; sed 's/^/    /' "$W/calls"
 else
   pass "defaults was asked for read, export and domains, nothing else"
