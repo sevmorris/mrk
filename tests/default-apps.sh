@@ -116,7 +116,7 @@ run() {
 }
 
 reset_sandbox() {
-  rm -f "$SB"/*
+  rm -f "${SB:?}"/*
   printf '%s\t%s\n' \
     public.mp3 com.example.opener \
     public.mpeg-4 com.example.tagger \

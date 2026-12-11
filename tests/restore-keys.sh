@@ -175,8 +175,8 @@ placed() {
 
 # sees_key HOME — does gpg, run as it would be in that HOME, list the key?
 sees_key() {
-  HOME="$1" GNUPGHOME="" "$REAL_GPG" --list-keys --with-colons 2>/dev/null \
-    | grep -q "^fpr:::::::::$FPR:"
+  grep -q "^fpr:::::::::$FPR:" \
+    < <(HOME="$1" GNUPGHOME="" "$REAL_GPG" --list-keys --with-colons 2>/dev/null)
 }
 
 cases() {

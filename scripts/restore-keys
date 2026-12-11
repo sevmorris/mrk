@@ -153,7 +153,7 @@ trap cleanup_gpg_scratch EXIT
 #   before the real decrypt below. That is the second prompt this check was
 #   supposed to avoid.
 packets="$(gpg --homedir "$GPG_SCRATCH" --list-packets --batch --pinentry-mode error "$ARCHIVE" 2>&1 || true)"
-if ! printf '%s' "$packets" | grep -q "symkey enc packet"; then
+if ! grep -q "symkey enc packet" <<< "$packets"; then
   err "Not a snapshot-keys archive: $ARCHIVE"
   info "Expected a symmetrically-encrypted OpenPGP message."
   exit 1

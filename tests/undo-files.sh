@@ -337,7 +337,7 @@ fi
 # message must come back as ORIGINAL, or be absent when ORIGINAL is empty.
 LW="/Library/Preferences/com.apple.loginwindow"
 login_case() {
-  local want="$1" got lines
+  local want="$1" got n_undo
   fresh_home
   mkdir -p "$W/store$(dirname "$LW")"
   [[ -n "$want" ]] && /usr/bin/defaults write "$W/store$LW" LoginwindowText -string "$want"
@@ -345,13 +345,13 @@ login_case() {
   local rc1=$RC
   SUDO_RUNS=1 DEFAULTS_STORE="$W/store" MRK_LOGIN_MSG="mrk says hi" run "$R/scripts/setup" --only defaults
   local rc2=$RC
-  lines=$(grep -c LoginwindowText "$H/.mrk/defaults-rollback.sh")
+  n_undo=$(grep -c LoginwindowText "$H/.mrk/defaults-rollback.sh")
   SUDO_RUNS=1 DEFAULTS_STORE="$W/store" run "$H/.mrk/defaults-rollback.sh"
   got=$(/usr/bin/defaults read "$W/store$LW" LoginwindowText 2>/dev/null) || got=""
-  if [[ $rc1$rc2 == 00 && "$lines" == 1 && "$got" == "$want" ]]; then
+  if [[ $rc1$rc2 == 00 && "$n_undo" == 1 && "$got" == "$want" ]]; then
     pass "MRK_LOGIN_MSG twice, then the undo: one undo line, and the message back to '${want:-absent}'"
   else
-    fail "MRK_LOGIN_MSG twice (exits $rc1 $rc2): $lines undo line(s); after the undo '${got:-absent}', want '${want:-absent}'"
+    fail "MRK_LOGIN_MSG twice (exits $rc1 $rc2): $n_undo undo line(s); after the undo '${got:-absent}', want '${want:-absent}'"
     grep LoginwindowText "$H/.mrk/defaults-rollback.sh" | sed 's/^/      /' >&2
   fi
 }

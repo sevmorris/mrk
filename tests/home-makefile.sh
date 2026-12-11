@@ -88,7 +88,7 @@ if grep -rq '^Makefile ' "$W/log"; then fail "make tried to rebuild ~/Makefile t
 
 # The real ~/mrk Makefile, under make -n: the recipe it would run, run by none.
 # Until 2026-11-05 the recipe named topgrade itself; it now calls run_update.
-if (cd "$W/home" && make -n --no-print-directory -f "$REPO_ROOT/dotfiles/Makefile" MRK="$REPO_ROOT" update) 2>&1 | grep -q 'run_update'; then
+if grep -q 'run_update' < <(exec 2>&1; cd "$W/home" && make -n --no-print-directory -f "$REPO_ROOT/dotfiles/Makefile" MRK="$REPO_ROOT" update); then
   pass "make -n update against the real ~/mrk: its recipe, printed and not run"
 else
   fail "make -n update against the real ~/mrk did not reach its recipe"

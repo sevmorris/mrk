@@ -97,7 +97,7 @@ if [[ $MODE == ack ]]; then
     cut -f1 "$FINDINGS" 2>/dev/null >> "$ACKED"
   else
     for id in "${ACK_IDS[@]}"; do
-      cut -f1 "$FINDINGS" 2>/dev/null | grep -qxF -- "$id" || { echo "check.sh: no current finding with id $id (see --list)" >&2; exit 1; }
+      grep -qxF -- "$id" < <(cut -f1 "$FINDINGS" 2>/dev/null) || { echo "check.sh: no current finding with id $id (see --list)" >&2; exit 1; }
       printf '%s\n' "$id" >> "$ACKED"
     done
   fi

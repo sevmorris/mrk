@@ -67,7 +67,7 @@ uses() {
 
 files=()
 while IFS= read -r f; do
-  [[ -f "$REPO_ROOT/$f" ]] && head -1 "$REPO_ROOT/$f" | grep -qE '^#!.*bash' && files+=("$f")
+  [[ -f "$REPO_ROOT/$f" ]] && grep -qE '^#!.*bash' < <(head -1 "$REPO_ROOT/$f") && files+=("$f")
 done < <(git -C "$REPO_ROOT" ls-files)
 
 total=0

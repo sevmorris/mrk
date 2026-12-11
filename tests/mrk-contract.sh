@@ -69,7 +69,7 @@ else
   fail "mrk-contract: exit $rc"; sed 's/^/      /' "$W/contract.err" | head -5 >&2
   exit 1
 fi
-if "$REPO_ROOT/scripts/mrk-contract" --help > "$W/help" 2>&1 && head -1 "$W/help" | grep -q '^mrk-contract — '; then
+if "$REPO_ROOT/scripts/mrk-contract" --help > "$W/help" 2>&1 && grep -q '^mrk-contract — ' < <(head -1 "$W/help"); then
   pass "--help shows the help and exits 0"
 else
   fail "--help"; head -3 "$W/help" >&2
@@ -274,7 +274,7 @@ PY
 unnamed="" n_words=0
 while IFS=$'\t' read -r script field word; do
   n_words=$((n_words + 1))
-  bash "$REPO_ROOT/$script" --help 2>/dev/null | grep -qw -- "$word" || unnamed="$unnamed $script:$field:$word"
+  grep -qw -- "$word" < <(bash "$REPO_ROOT/$script" --help 2>/dev/null) || unnamed="$unnamed $script:$field:$word"
 done < "$W/words.tsv"
 if (( n_words >= 20 )) && [[ -z "$unnamed" ]]; then
   pass "each of the $n_words words a field can hold is in its script's --help"

@@ -213,7 +213,7 @@ undocked=""
 for app in "${DOCK_APPS[@]:2}" "${DOCK_APPS[0]}"; do
   if [[ "$app" != "$safari" && "$app" != "$gone" ]]; then undocked="$app"; break; fi
 done
-if [[ -z "$undocked" ]] || ! printf '%s\n' "${DOCK_APPS[@]}" | grep -qxF "$safari"; then
+if [[ -z "$undocked" ]] || ! grep -qxF "$safari" < <(printf '%s\n' "${DOCK_APPS[@]}"); then
   fail "the list's apps are not as this test needs them: Safari, and an app that is neither Safari nor the second"
   exit 1
 fi
