@@ -318,7 +318,7 @@ else
   fail "--check with a backslash (exit $RC): $(cat "$W/out")"; why
 fi
 slx "$W/backslash" --add 'Back\slash'
-if [[ $RC == 0 ]] && mrk_config_entries "$R/$LIST" | grep -qxF '/Applications/Back\slash.app'; then
+if [[ $RC == 0 ]] && grep -qxF '/Applications/Back\slash.app' < <(mrk_config_entries "$R/$LIST"); then
   pass "--add takes the name --check lists, with the escape undone"
 else
   fail "--add with a backslash (exit $RC)"; why
@@ -334,7 +334,7 @@ slx "$W/dash" --add '-Dash App'
 dash_rc=$RC
 reset_copy; cp -p "$W/ignore.orig" "$W/home/.mrk/login-items-ignore"
 slx "$W/dash" --add='-Dash App'
-if [[ $dash_rc == 2 && $RC == 0 ]] && mrk_config_entries "$R/$LIST" | grep -qxF '/Applications/-Dash App.app'; then
+if [[ $dash_rc == 2 && $RC == 0 ]] && grep -qxF '/Applications/-Dash App.app' < <(mrk_config_entries "$R/$LIST"); then
   pass "--add=NAME takes a name that starts with a dash, which --add NAME refuses with exit 2"
 else
   fail "a name that starts with a dash: --add NAME exit $dash_rc, --add=NAME exit $RC"; why
@@ -492,7 +492,7 @@ fi
 rm -f "$R/docs/manual.md"
 mkdir -p "$W/home/.mrk"; cp -p "$W/ignore.orig" "$W/home/.mrk/login-items-ignore"
 slx "$W/drift" --add "Zéphyr"
-if [[ $RC == 0 && ! -e "$R/docs/manual.md" ]] && mrk_config_entries "$R/$LIST" | grep -qxF '/Applications/Zéphyr.app'; then
+if [[ $RC == 0 && ! -e "$R/docs/manual.md" ]] && grep -qxF '/Applications/Zéphyr.app' < <(mrk_config_entries "$R/$LIST"); then
   pass "no manual at all: --add NAME still writes the list, and creates no manual"
 else
   fail "--add NAME with no manual (exit $RC)"; why

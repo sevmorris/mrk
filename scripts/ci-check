@@ -389,7 +389,7 @@ if command -v shellcheck >/dev/null 2>&1; then
   done < <(
     git -C "$REPO_ROOT" ls-files \
       | while IFS= read -r f; do
-          [[ -f "$REPO_ROOT/$f" ]] && head -1 "$REPO_ROOT/$f" | grep -qE '^#!.*bash' && printf '%s\n' "$REPO_ROOT/$f"
+          [[ -f "$REPO_ROOT/$f" ]] && grep -qE '^#!.*bash' < <(head -1 "$REPO_ROOT/$f") && printf '%s\n' "$REPO_ROOT/$f"
         done
   )
   if ((${#scripts[@]} > 0)); then

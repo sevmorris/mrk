@@ -183,7 +183,7 @@ net.imput.helium	SUAutomaticallyUpdate	0	1
 EOF
 missing=""
 while IFS=$'\t' read -r id _; do
-  cut -f2 "$ENTRIES" | grep -qxF "$id" || missing="$missing $id"
+  grep -qxF "$id" < <(cut -f2 "$ENTRIES") || missing="$missing $id"
 done < "$W2_CHECKS"
 if [[ -z "$missing" ]] && (( n_entries >= 6 )); then
   pass "post-install imports $n_entries plists, the six W-2 names among them"

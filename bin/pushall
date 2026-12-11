@@ -194,7 +194,7 @@ process_repo() {
   local repo="${1%/}" label="$2" pull_first="${3:-0}"
   printf '\n%s\n' "$label" >&2
 
-  if ! git -C "$repo" remote | grep -q .; then
+  if ! grep -q . < <(git -C "$repo" remote); then
     logskip "$label" "no remote configured"
     return 0
   fi

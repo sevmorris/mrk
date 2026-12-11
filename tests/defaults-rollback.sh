@@ -266,7 +266,7 @@ else
 fi
 n_full=$(calls full); undo_full=$(undo full)
 run full --with-trackpad
-if [[ $RC == 0 && "$(undo full)" == "$undo_full" ]] && ! sed -n "$((n_full + 1)),\$p" "$T/full/calls" | grep -q '^write'; then
+if [[ $RC == 0 && "$(undo full)" == "$undo_full" ]] && ! grep -q '^write' < <(sed -n "$((n_full + 1)),\$p" "$T/full/calls"); then
   ok "a second run writes nothing, and leaves the undo file as it was"
 else
   fail "a second run: exit $RC; it wrote, or changed the undo file"
@@ -337,7 +337,7 @@ fi
 run fresh --check
 if [[ $RC == 0 && -s "$T/fresh/out" && ! -e "$T/fresh/home/.mrk" ]] \
    && [[ "$(grep $'\tnodomain$' "$T/fresh/out" | cut -f1,2)" == "$(expected existing x | cut -f1,2)" ]] \
-   && ! grep -v $'\tnodomain$' "$T/fresh/out" | grep -qv $'\tabsent$' && ! grep -q '^killall' "$T/fresh/calls"; then
+   && ! grep -qv $'\tabsent$' < <(grep -v $'\tnodomain$' "$T/fresh/out") && ! grep -q '^killall' "$T/fresh/calls"; then
   ok "--check on a Mac never set up: every row absent, Mail's and TextEdit's nodomain; no ~/.mrk, no undo file, no restart"
 else
   fail "--check on a fresh store: exit $RC"; grep -v $'\tabsent$' "$T/fresh/out" >&2; head -3 "$T/fresh/err" >&2
@@ -453,7 +453,7 @@ else
 fi
 n=$(calls one)
 ROOT=$K run one --key com.apple.dock tilesize
-if [[ $RC == 0 ]] && ! since one "$n" | grep -qE '^(write|killall)' && grep -q 'com.apple.dock tilesize is set already' "$T/one/err"; then
+if [[ $RC == 0 ]] && ! grep -qE '^(write|killall)' < <(since one "$n") && grep -q 'com.apple.dock tilesize is set already' "$T/one/err"; then
   ok "--key on a key that is set writes nothing and restarts nothing"
 else
   fail "--key a second time: exit $RC"; since one "$n" >&2
@@ -477,7 +477,7 @@ fi
 /usr/bin/defaults write "$T/one/store/com.apple.dock" orientation -string bottom
 n=$(calls one)
 ROOT=$K run one --revert com.apple.dock orientation
-if [[ $RC == 0 && "$(dock one orientation)" == bottom ]] && ! since one "$n" | grep -qE '^(write|delete|killall)' \
+if [[ $RC == 0 && "$(dock one orientation)" == bottom ]] && ! grep -qE '^(write|delete|killall)' < <(since one "$n") \
    && grep -q 'com.apple.dock orientation has no line in' "$T/one/err"; then
   ok "--revert of a key that mrk did not write on this Mac leaves it as it is, and restarts nothing"
 else
@@ -660,7 +660,7 @@ else
   fail "--check with Mail and Passwords denied: exit $RC"; grep -E $'\t(noaccess|nodomain)$' "$T/deny/out" >&2
 fi
 ROOT=$K run deny
-if [[ $RC == 0 ]] && ! writes deny | grep -qE '^com\.apple\.(mail|Passwords)'$'\t' \
+if [[ $RC == 0 ]] && ! grep -qE '^com\.apple\.(mail|Passwords)'$'\t' < <(writes deny) \
    && ! grep -qE 'com\.apple\.(mail|Passwords) ' "$T/deny/home/.mrk/defaults-rollback.sh" \
    && grep -q 'com.apple.Passwords showMenuBarExtra (macOS does not let this process read its app' "$T/deny/err" \
    && grep -q '3 key(s) passed over' "$T/deny/err" && grep -q 'Full Disk Access' "$T/deny/err"; then
@@ -672,7 +672,7 @@ n=$(calls deny)
 ROOT=$K run deny --key com.apple.Passwords showMenuBarExtra
 rc_key=$RC
 ROOT=$K run deny --skip com.apple.Passwords showMenuBarExtra --revert com.apple.Passwords showMenuBarExtra
-if [[ $rc_key == 1 && $RC == 1 ]] && ! since deny "$n" | grep -qE '^(write|delete|killall)' \
+if [[ $rc_key == 1 && $RC == 1 ]] && ! grep -qE '^(write|delete|killall)' < <(since deny "$n") \
    && cmp -s "$SK" "$T/skip.orig" && grep -q 'cannot change com.apple.Passwords showMenuBarExtra' "$T/deny/err" \
    && grep -q 'Nothing was changed' "$T/deny/err"; then
   ok "--key and --revert refuse a key this process may not read, and the skip list stays as it was"

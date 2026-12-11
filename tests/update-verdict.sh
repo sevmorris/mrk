@@ -297,7 +297,7 @@ for sig in INT TERM HUP; do
     pass "SIG$sig with no terminal: the run ends, and its recording is removed"
   else
     fail "SIG$sig with no terminal: left in TMPDIR: $(find "$TMP" -mindepth 1 | tr '\n' ' ')"; show
-    rm -f "$TMP"/*
+    rm -f "${TMP:?}"/*
   fi
 done
 
@@ -324,7 +324,7 @@ for b in "${BASHES[@]}"; do
     pass "the caller's trap ($("$b" -c 'echo "${BASH_VERSION%%(*}"')): it runs on a signal during the run, and the traps are as they were after one"
   else
     fail "the caller's trap under $b: after a run the traps had changed, or TERM's was: '$after'"; show
-    rm -f "$TMP"/*
+    rm -f "${TMP:?}"/*
   fi
 done
 

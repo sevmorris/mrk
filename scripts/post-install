@@ -960,10 +960,10 @@ add_login_item(){
 
   # One name per line so the exact-match grep can't false-positive on
   # substrings ("Stats" vs "iStats Menus") — the raw list is comma-joined.
-  if osascript \
+  if grep -qFx "$app_name" < <(osascript \
        -e "set AppleScript's text item delimiters to linefeed" \
        -e "tell application \"System Events\" to set _names to name of every login item" \
-       -e "_names as text" 2>/dev/null | grep -qFx "$app_name"; then
+       -e "_names as text" 2>/dev/null); then
     logskip "Login item" "exists: $app_name"
     return 0
   fi
