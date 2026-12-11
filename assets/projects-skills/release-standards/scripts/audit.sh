@@ -49,16 +49,21 @@ posix_traps_before_exit_trap() {
 # every `git commit` the script makes needs an assert_head_unmoved call after
 # the commit before it, a record_release_commit straight after it, and the push
 # an assert after the last commit; the tag and the push must name
-# $RELEASE_HEAD, not HEAD. A guard defined and never called, a commit left
-# unchecked or unrecorded, or a push of HEAD reads as missing.
+# $RELEASE_HEAD, not HEAD. Each commit must also name its files
+# (`git commit -m … -- <paths>`): a bare one takes the whole index, so a
+# change someone else had staged would ride along. A guard defined and never
+# called, a commit left unchecked, unrecorded or bare, or a push of HEAD reads
+# as missing. Lines continued with a backslash are read as one.
 head_guard_placed() {
   awk '
+    sub(/\\$/, "") { buf = buf $0 " "; next }
+    { $0 = buf $0; buf = "" }
     /^[[:space:]]*#/ { next }
     /^[[:space:]]*assert_head_unmoved\(\)/ { def = 1; next }
     /^[[:space:]]*assert_head_unmoved[[:space:]]/ { if (pending) bad = 1; armed = 1; next }
     /^[[:space:]]*record_release_commit[[:space:]]*$/ { pending = 0; next }
     /^[[:space:]]*git[[:space:]]+commit([[:space:]]|$)/ {
-      if (!armed || pending) bad = 1
+      if (!armed || pending || $0 !~ /[[:space:]]--[[:space:]]/) bad = 1
       armed = 0; pending = 1; commits++; next
     }
     /^[[:space:]]*git[[:space:]]+tag[[:space:]]+"\$TAG"/ { if ($0 !~ /RELEASE_HEAD/) bad = 1; next }
