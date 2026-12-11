@@ -61,12 +61,11 @@ plain image with `hdiutil create` has no dmgbuild to crash and no installer
 window to check. No app does that now. Barkeep moved to the shared dmgbuild
 settings on 2026-09-27, and PasswordGen on 2026-10-04, when `release.sh`
 replaced its `distribute.sh`; a new app should start there, not with
-`hdiutil create`, as Dipstick did on 2026-10-18. WireHack, retired and archived on 2026-09-23 with ClipHack
-superseding it, and Gearbox, retired and archived on 2026-10-24 when Dipstick took in
-its panes, have no clone here any more and so do not appear. Barkeep, retired on
-2026-12-06 when Dipstick 0.17 took in its window as the Homebrew window, keeps
-its clone and its `release.sh` until it is archived, so the audit still lists
-it; it will have no further releases, so port nothing to it.
+`hdiutil create`, as Dipstick did on 2026-10-18. Three retired apps are
+archived and have no clone here any more, so they do not appear: WireHack
+(2026-09-23, superseded by ClipHack), Gearbox (2026-10-24, when Dipstick took in
+its panes) and Barkeep (retired and archived on 2026-12-06, when Dipstick 0.17
+took in its window as the Homebrew window).
 
 DoublEnder Cloud has a row of its own: it is released by
 `scripts/release-cloud-lib.sh` and `release-cloud-from-local.sh` in DoublEnder's
