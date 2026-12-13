@@ -8,9 +8,10 @@
 # Any other path is a folder: dock-setup adds it beside the Trash, as a stack
 # shown as a list and sorted by name. A line that starts with # is a comment,
 # and an empty line is ignored.
-/Applications/DuckDuckGo.app
+/Applications/Big Louie Browser.app
 /Applications/Google Chrome.app
 /Applications/Safari.app
+/Applications/BorisFX/iZotope/Photon/iZotope Photon 2027.app
 /Applications/iZotope RX 12 Audio Editor.app
 /Applications/WaxOnWaxOff.app
 /Applications/ClipHack.app
@@ -19,5 +20,4 @@
 /Applications/Claude.app
 /Applications/Antigravity.app
 /Applications/WhatsApp.app
-/Applications/BorisFX/iZotope/Photon/iZotope Photon 2027.app
 ~/Work Apps
