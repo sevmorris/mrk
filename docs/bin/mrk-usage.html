@@ -454,6 +454,7 @@
   <a class="section-head">Sect. 1 — Standalone</a>
   <a href="#nuke-mrk">1.1 nuke-mrk</a>
   <a href="#decloud">1.2 decloud</a>
+  <a href="#photon-reset">1.3 photon-reset</a>
   <a class="section-head">Sect. 2 — mrk</a>
   <a href="#check-updates">2.1 check-updates</a>
   <a href="#doctor">2.2 doctor</a>
@@ -517,7 +518,7 @@
 
       <div class="callout">
         <span class="callout-label">Asking a Command What It Does</span>
-        <div class="callout-body">Every command in this manual answers <code>-h</code> and <code>--help</code> by printing a usage summary and exiting 0, and refuses any argument it does not recognise with exit 2. Both halves are deliberate. A script with no option parser does not ignore an unrecognised flag — it runs, with the flag discarded. Twelve commands here behaved that way until 2026-09-10, so <code>mrk-uninstall --help</code> unlinked <code>~/bin</code> and <code>mrk-post-install --help</code> installed applications. This manual has 43 command entries, one for each executable mrk puts on the PATH. <code>status</code> and <code>mrk-status</code> are two names for the same binary, and <code>bin/lib/</code> is a directory, not a command. Forty-two of the 43 answer <code>--help</code> and refuse an unknown argument with exit 2. <code>mrk-install</code> hands an argument it does not know to the phase script, and the phase script refuses it. An option given without its value, or with a value it cannot use, is a wrong command line too and also exits 2 — <code>pushall --projects</code> with no directory, <code>snapshot-keys -o ""</code>, <code>prune-deployments --keep abc</code>. Until 2026-09-10 five options exited 1 when their value was missing, four of them with bash's own message and no usage. <code>decloud</code> is the single exception and forwards every argument to git by design. The usage summary goes to stdout, so <code>restore-repos --help | less</code> shows it; five commands sent it to stderr until 2026-09-10, where a pipe saw nothing. <code>mrk-picker</code> keeps its help on stderr by design: its stdout is the selection it hands back to <code>mrk-brew</code>. Where a command takes no options of its own, the contract comes from <code>mrk_help_guard</code> in <code>scripts/lib.sh</code>; the two LaunchAgent scripts spell it out inline so that an unattended job depends on nothing but itself. Exit 2 always means the command line was wrong and nothing was attempted. A command that ran and then failed exits 1, so the two are worth telling apart: <code>restore-keys nope.gpg</code> exits 1 because the archive is missing, while <code>restore-keys a.gpg b.gpg</code> exits 2 because it never started.</div>
+        <div class="callout-body">Every command in this manual answers <code>-h</code> and <code>--help</code> by printing a usage summary and exiting 0, and refuses any argument it does not recognise with exit 2. Both halves are deliberate. A script with no option parser does not ignore an unrecognised flag — it runs, with the flag discarded. Twelve commands here behaved that way until 2026-09-10, so <code>mrk-uninstall --help</code> unlinked <code>~/bin</code> and <code>mrk-post-install --help</code> installed applications. This manual has 44 command entries, one for each executable mrk puts on the PATH. <code>status</code> and <code>mrk-status</code> are two names for the same binary, and <code>bin/lib/</code> is a directory, not a command. Forty-three of the 44 answer <code>--help</code> and refuse an unknown argument with exit 2. <code>mrk-install</code> hands an argument it does not know to the phase script, and the phase script refuses it. An option given without its value, or with a value it cannot use, is a wrong command line too and also exits 2 — <code>pushall --projects</code> with no directory, <code>snapshot-keys -o ""</code>, <code>prune-deployments --keep abc</code>. Until 2026-09-10 five options exited 1 when their value was missing, four of them with bash's own message and no usage. <code>decloud</code> is the single exception and forwards every argument to git by design. The usage summary goes to stdout, so <code>restore-repos --help | less</code> shows it; five commands sent it to stderr until 2026-09-10, where a pipe saw nothing. <code>mrk-picker</code> keeps its help on stderr by design: its stdout is the selection it hands back to <code>mrk-brew</code>. Where a command takes no options of its own, the contract comes from <code>mrk_help_guard</code> in <code>scripts/lib.sh</code>; the two LaunchAgent scripts spell it out inline so that an unattended job depends on nothing but itself. Exit 2 always means the command line was wrong and nothing was attempted. A command that ran and then failed exits 1, so the two are worth telling apart: <code>restore-keys nope.gpg</code> exits 1 because the archive is missing, while <code>restore-keys a.gpg b.gpg</code> exits 2 because it never started.</div>
       </div>
 
       <div class="callout" id="check-lines">
@@ -613,6 +614,26 @@
           <div class="callout callout-caution">
             <span class="callout-label">Caution</span>
             <div class="callout-body">Stage the overlay files by name. <code>decloud add .</code> stages every untracked file in the shared working tree, which includes the files of the public repository.</div>
+          </div>
+        </div>
+      </div>
+      <div class="proc" id="photon-reset">
+        <div class="proc-header">
+          <span class="proc-num">1.3</span>
+          <h3>photon-reset <span class="tag tag-standalone">standalone</span></h3>
+        </div>
+        <div class="proc-body">
+          <p class="desc">photon-reset prepares the models of iZotope Photon again for the macOS build that runs. Use it when Photon opens a file but does not process it, and the file flickers or spins. This occurs after a macOS update, because Photon prepares its models for one macOS build and does not save the models that it prepares itself.</p>
+          <pre><code>photon-reset [--help | -h]</code></pre>
+          <ul>
+            <li>photon-reset runs <code>photon_inference --prepare-installed-models</code> from <code>/Library/Application Support/BorisFX/iZotope/Photon/</code>. Then it names the macOS builds that have prepared models in Photon's model database, and tells you if the build that runs is not one of them.</li>
+            <li>When Photon has this problem, its log, <code>~/Library/Logs/BorisFX/Photon/photon-log.txt</code>, shows <code>SharedEphemeralSync: key too long to publish</code> after it opens a file.</li>
+            <li>photon-reset reads the path of the helper from <code>PHOTON_INFERENCE</code>, and the path of the model database from <code>PHOTON_MODEL_DB</code>.</li>
+            <li>photon-reset exits with status 1 when the helper is absent, when Photon is open, or when the helper fails.</li>
+          </ul>
+          <div class="callout callout-caution">
+            <span class="callout-label">Caution</span>
+            <div class="callout-body">Quit Photon before you run photon-reset. photon-reset does not run while Photon is open.</div>
           </div>
         </div>
       </div>
@@ -1954,6 +1975,7 @@ default-apps --snapshot [--dry-run | -n]</code></pre>
           <tr><td><code>clear-derived-data</code></td><td>Delete the contents of the Xcode DerivedData directory. A LaunchAgent runs it each Sunday at 03:00</td></tr>
           <tr><td><code>fix-exec</code></td><td>Set the executable bit on the mrk scripts and on the <code>~/bin</code> symlinks</td></tr>
           <tr><td><code>decloud</code></td><td>Run git against the private Cloud overlay of DoublEnder</td></tr>
+          <tr><td><code>photon-reset</code></td><td>Prepare the models of iZotope Photon again, when Photon does not process files after a macOS update</td></tr>
           <tr><td><code>macos-updates</code></td><td>Install the macOS updates for the installed version. Never a major upgrade</td></tr>
           <tr><td><code>doctor [--fix]</code></td><td>Check that ~/bin is on the PATH. <code>--fix</code> adds it to the PATH in ~/.zshrc. <code>make doctor ARGS=--fix</code> runs the same</td></tr>
           <tr><td><code>make check</code></td><td>Run the local validation</td></tr>

@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# photon-reset — re-prepare iZotope Photon's models for the running macOS build.
+#
+# Photon (Boris FX) keeps its CoreML models prepared for one exact macOS build.
+# After a macOS update a file flickers or spins in Photon and never processes:
+# the app starts to prepare the models again and never saves the result. Its
+# log then shows "SharedEphemeralSync: key too long to publish for
+# optimizing/component-…". Photon's own helper, run by hand with Photon closed,
+# prepares them and saves them. Seen after 26.7.2 → 26.7.3 and 27.2.1 → 27.3.
+#
+# The helper takes no version argument: given one, it exits 64.
+set -uo pipefail
+
+HELPER="${PHOTON_INFERENCE:-/Library/Application Support/BorisFX/iZotope/Photon/photon_inference}"
+MODEL_DB="${PHOTON_MODEL_DB:-/Users/Shared/Application Support/BorisFX/iZotope/models/model_manager.sqlite3}"
+LOG="$HOME/Library/Logs/BorisFX/Photon/photon-log.txt"
+
+usage() {
+  cat <<'EOF'
+photon-reset — prepare iZotope Photon's models again after a macOS update
+
+Usage:
+  photon-reset
+
+Options:
+  -h, --help      Show this help
+
+Use photon-reset when Photon opens a file but does not process it, and the
+file flickers or spins. This occurs after a macOS update, because Photon
+prepares its models for one macOS build. photon-reset runs Photon's helper,
+photon_inference --prepare-installed-models, and then names the macOS builds
+that have prepared models. Quit Photon first: photon-reset refuses to run
+while Photon is open.
+
+Exit status: 0 when the helper succeeds, 1 when the helper is missing, when
+Photon is open or when the helper fails, 2 for an unknown argument.
+EOF
+}
+
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  ?*)        usage >&2; printf '\nunknown argument: %s\n' "$1" >&2; exit 2 ;;
+esac
+
+if [[ ! -x "$HELPER" ]]; then
+  echo "photon-reset: Photon's helper is not at $HELPER — is Photon installed?" >&2
+  exit 1
+fi
+
+# The app's executable is "iZotope Photon <year>" inside its bundle. Match the
+# bundle path, so that the helper's own path (…/Photon/photon_inference) and
+# an editor with the log open do not count as Photon.
+if pgrep -f 'iZotope Photon [0-9]+\.app/Contents/MacOS/' >/dev/null; then
+  echo "photon-reset: Photon is open. Quit it, then run photon-reset again." >&2
+  exit 1
+fi
+
+build=$(sw_vers -buildVersion 2>/dev/null || true)
+echo "macOS $(sw_vers -productVersion 2>/dev/null) (build ${build:-unknown})"
+echo "Preparing Photon's models…"
+
+if ! "$HELPER" --prepare-installed-models; then
+  echo "photon-reset: the helper failed. Read $LOG" >&2
+  exit 1
+fi
+
+# Name the builds the models are prepared for. The database is read with
+# immutable=1, because Photon's own process holds it in WAL mode and a plain
+# read-only open fails when no -wal file is present. This report is
+# information only: the helper's exit status is the result.
+if command -v sqlite3 >/dev/null && [[ -f "$MODEL_DB" ]]; then
+  builds=$(sqlite3 "file:$MODEL_DB?immutable=1" \
+    "SELECT DISTINCT json_extract(serialized, '\$.environment.runtimeVersion') FROM prepared_artifacts;" 2>/dev/null \
+    | sed -n 's/.*os-build:\(.*\)$/\1/p' | sort -u | tr '\n' ' ')
+  if [[ -n "$build" && " $builds " == *" $build "* ]]; then
+    echo "✓ Models are prepared for build $build. Open Photon and load the file again."
+  elif [[ -n "$builds" ]]; then
+    echo "⚠ The model database names no models for build $build (it names: ${builds% })."
+    echo "  Open Photon and load a file. If it still does not process, read $LOG"
+  fi
+fi
