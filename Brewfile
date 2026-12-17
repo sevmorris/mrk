@@ -98,7 +98,6 @@ cask "zoom", greedy: true
 ## Casks - Developer Tools
 cask "antigravity", greedy: true
 cask "gcloud-cli", greedy: true
-cask "github", greedy: true
 cask "iterm2", greedy: true
 cask "pulsar", greedy: true
 cask "temurin@21", greedy: true
