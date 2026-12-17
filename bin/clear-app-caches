@@ -16,7 +16,7 @@ set -uo pipefail
 # the caches instead of describing what it clears.
 usage() {
   cat <<'EOF'
-clear-app-caches — delete cached data for the browsers and Electron apps
+clear-app-caches — delete cached data for Chrome and Slack
 
 Usage:
   clear-app-caches
@@ -25,9 +25,9 @@ Options:
   -h, --help      Show this help
 
 clear-app-caches takes no options other than --help. It removes the cache
-directories of Helium, Slack and Chrome, for every browser profile. Nothing is
+directories of Slack and Chrome, for every Chrome profile. Nothing is
 prompted and nothing is kept — the caches rebuild on next launch. Profile data
-is not a cache and is left alone, and so are the browsers' GPU caches. The com.user.clear_app_caches LaunchAgent runs it on a
+is not a cache and is left alone, and so are Chrome's GPU caches. The com.user.clear_app_caches LaunchAgent runs it on a
 schedule.
 EOF
 }
@@ -41,21 +41,6 @@ if [[ -z "${HOME:-}" || ! -d "$HOME" ]]; then
   echo "error: HOME is unset or not a directory — refusing to remove anything" >&2
   exit 1
 fi
-
-# Helium. Chromium on macOS keeps each profile's HTTP cache and code cache under
-# ~/Library/Caches, and the one line below takes every profile's. Measured
-# 2026-09-10: seven of the eight paths this used to name did not exist, so only
-# this line had ever removed anything.
-#
-# Helium's GPU caches are left alone: GPUCache, DawnGraphiteCache and
-# DawnWebGPUCache in each profile, and GraphiteDawnCache beside the profiles.
-# They hold compiled Metal pipelines. From 2026-09-10 to 2026-09-28 this cleared
-# the per-profile ones daily and at login. Within an hour of the clear on
-# 2026-09-28 each was back to 548 KB, and Helium had recompiled them. The
-# browser-level one, which this never cleared, was 13 MB: Chromium keeps them
-# small itself. Chrome's GPU caches were never cleared here either. If Helium
-# ever draws pages wrongly, quit it and delete them once by hand. Audit 18.
-rm -rf "$HOME/Library/Caches/net.imput.helium"
 
 # Slack
 rm -rf "$HOME/Library/Application Support/Slack/Cache"

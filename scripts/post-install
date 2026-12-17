@@ -37,8 +37,8 @@ by Gatekeeper — registers the login items, and loads the mrk LaunchAgents.
 
 It imports a plist only into an app with no settings yet, and each import
 appends a line to the shared ~/.mrk/defaults-rollback.sh that deletes that
-app's whole preferences domain. The app-defaults scripts (Safari, Helium,
-AlDente, Audio Hijack, Fission, Rogue Amoeba) write their keys directly and
+app's whole preferences domain. The app-defaults scripts (Safari, AlDente,
+ Audio Hijack, Fission, Rogue Amoeba) write their keys directly and
 record no undo. So does Media Opener, which asks before an audio or video
 file opens, and so does default-apps --apply, which sets the app that opens
 each type in config/default-apps.tsv. It exits 1 when any step failed.
@@ -519,13 +519,6 @@ if [[ -d "/Applications/Safari.app" ]]; then
   apply_defaults "$BROWSERS_DIR/safari-defaults.sh" "Safari" || failed=$(( failed + 1 ))
 else
   logskip "Safari" "not installed"
-fi
-
-# Helium
-if [[ -d "/Applications/Helium.app" ]]; then
-  apply_defaults "$BROWSERS_DIR/helium-defaults.sh" "Helium" || failed=$(( failed + 1 ))
-else
-  logskip "Helium" "not installed"
 fi
 
 ###############################################################################

@@ -47,8 +47,6 @@ LC="Library/Caches"
 AS="Library/Application Support"
 # Folders clear-app-caches must remove
 GONE=(
-  "$LC/net.imput.helium/Default/Cache"
-  "$LC/net.imput.helium/Default/Code Cache"
   "$LC/Google/Chrome/Default/Cache"
   "$LC/Google/Chrome/Profile 1/Cache"
   "$LC/Google/Chrome/Profile 1/Code Cache"
@@ -59,16 +57,10 @@ GONE=(
 )
 # GPU caches it must leave
 GPU=(
-  "$AS/net.imput.helium/Default/GPUCache"
-  "$AS/net.imput.helium/Default/DawnGraphiteCache"
-  "$AS/net.imput.helium/Default/DawnWebGPUCache"
-  "$AS/net.imput.helium/Profile 1/GPUCache"
-  "$AS/net.imput.helium/GraphiteDawnCache"
   "$AS/Google/Chrome/Profile 1/GPUCache"
 )
 # Profile data, which is never a cache
 KEPT=(
-  "$AS/net.imput.helium/Default/History"
   "$AS/Google/Chrome/Profile 1/Bookmarks"
   "$AS/Slack/storage"
 )
@@ -103,7 +95,7 @@ else
 fi
 lost="$(present "${GPU[@]}")"
 if [[ "$lost" == "$(for d in "${GPU[@]}"; do printf ' [%s]' "$d"; done)" ]]; then
-  pass "Helium's and Chrome's GPU caches are left alone (${#GPU[@]} folders)"
+  pass "Chrome's GPU caches are left alone (${#GPU[@]} folders)"
 else
   fail "GPU caches still there:${lost:- none}"
 fi

@@ -126,7 +126,7 @@ It can run in the same shell as Phase 2, whether that is `make all`'s or one ope
 
 - **Topgrade:** Symlinks `assets/topgrade.toml` to `~/.config/topgrade.toml`. A link already there is replaced, even one that points nowhere, and a real file is kept as `.bak`. Until 2026-09-27 a link that pointed nowhere failed Phase 3 on every run.
 - **Links into `~` come only from `~/mrk`,** or from the checkout `MRK_ROOT` names, as in Phase 1. That covers the topgrade link and the three Claude Code links below. From any other checkout, Phase 3 skips the four with a warning, and runs the rest.
-- **Browsers:** Applies the Safari defaults and the Helium defaults. The Safari defaults need Full Disk Access for your terminal, because Safari keeps its preferences in its sandbox container. Without it, Phase 3 skips them with one log line and still reports success. It installs no browser extensions; step 11 of "How to prepare for a new machine" says what carries them. It no longer installs Chrome and Brave managed policies: those were JSON files in `policies/managed/`, which is the Linux policy mechanism, and Chrome on macOS never read them.
+- **Browsers:** Applies the Safari defaults. The Safari defaults need Full Disk Access for your terminal, because Safari keeps its preferences in its sandbox container. Without it, Phase 3 skips them with one log line and still reports success. It installs no browser extensions; step 11 of "How to prepare for a new machine" says what carries them. It no longer installs Chrome and Brave managed policies: those were JSON files in `policies/managed/`, which is the Linux policy mechanism, and Chrome on macOS never read them.
 - **App defaults:** Writes the settings for Audio Hijack, Fission, AlDente, and the Rogue Amoeba update options. They are written after the plist imports, so they land on top of your restored preferences. The Rogue Amoeba update options go only to the Rogue Amoeba apps that are installed.
 - **Media Opener:** Builds `~/Applications/Media Opener.app` from `assets/media-opener/`. When you open an audio or video file, the app asks where to open it. Cancel is the default button, so a double-click by mistake opens nothing. For a file that Music can play, the other buttons are QuickTime Player and Music. For each other file, they are QuickTime Player and VLC. Phase 3 builds the app again only when its source changes. It deletes `~/Applications/Audio Opener.app`, the audio-only app that Media Opener replaces.
 - **Default apps:** Runs `default-apps --apply`. It makes the app in `config/default-apps.tsv` the default for each file type and URL scheme in the list. The list gives Media Opener its audio and video types, and gives DuckDuckGo the web. macOS asks you to confirm each type in a dialog, so a run with `--yes` changes nothing. The build of its helper needs `swiftc`, from the Command Line Tools. See [How to keep the default apps current](#how-to-keep-the-default-apps-current).
@@ -169,7 +169,6 @@ The first column names the apps of `config/app-prefs.tsv`. `make check` fails wh
 | Keka | ✓ | — |
 | TimeMachineEditor | ✓ | — |
 | MacWhisper | ✓ | — |
-| Helium | ✓ | Automatic updates on |
 | Waves Central | ✓ | — |
 | MusicBrainz Picard | ✓ | — |
 
@@ -538,7 +537,7 @@ These tools are in `~/bin/`, symlinked from `mrk/bin/`. They have no Make target
 
 | Command | Purpose |
 |---|---|
-| `clear-app-caches` | Clears the cache directories of Helium, Slack and Chrome — every browser profile. It never touches profile data, and it leaves the browsers' GPU caches alone |
+| `clear-app-caches` | Clears the cache directories of Slack and Chrome — every Chrome profile. It never touches profile data, and it leaves Chrome's GPU caches alone |
 | `clear-derived-data` | Clears the Xcode DerivedData directory |
 | `photon-reset` | Prepares the models of iZotope Photon again after a macOS update, when Photon opens a file but does not process it. Quit Photon first |
 | `mrk-push` | Commits and pushes `~/mrk`, then deletes the old GitHub Pages deployments. Scans every file the commit carries for secrets first, from whichever directory you run it in. Refuses to run while a merge or rebase in `~/mrk` is unfinished. When `check-picker-desc` fails, runs it with `--fix` first, so a package added by hand goes in with its description |
@@ -675,7 +674,7 @@ Write down the apps, the license keys and the settings that mrk does not manage:
 - The software licenses. Export them from your license manager.
 - The system settings that `defaults write` does not cover.
 - The VPN configurations and the certificates.
-- Helium's extensions and bookmarks. They are in its profile, `~/Library/Application Support/net.imput.helium`, which mrk does not save. Magic Backup Machine copies it only if you add that folder to its sources. Otherwise, note the extensions on Helium's Extensions page, and export the bookmarks from its bookmark manager. Safari's extensions come from the App Store, and Chrome and Brave can carry theirs with their own sync.
+- The browser extensions. Safari's extensions come from the App Store, and Chrome and Brave can carry theirs with their own sync.
 
 ---
 
@@ -995,7 +994,7 @@ mrk writes its state to `~/.mrk/`. gitignore excludes this directory.
 | `~/Projects/CLAUDE.md` | Symlink to `assets/CLAUDE.md`. Guidance Claude Code reads for the whole `~/Projects` tree; linked by `make post-install` |
 | `~/.claude/skills/<skill>` | One symlink for each skill in `assets/projects-skills/`, for example `release-standards`. These links load the skills in every session, also in a session that starts in a repository under `~/Projects`. After you add a skill, run `make post-install` again. post-install also adds the SessionStart hook of dependency-updates to `~/.claude/settings.json`. Its cache and acknowledgements live in `~/Library/Caches/dependency-updates`, which nothing needs to carry to a new Mac |
 | `~/Projects/.claude/skills` | Symlink to `assets/projects-skills/`. Claude Code loads the skills from it only in a session that starts in `~/Projects`. The script paths in the skills and in `~/Projects/CLAUDE.md` go through it. Linked by `make post-install`. The whole directory is linked, so a skill added there needs no change to post-install |
-| `~/.mrk/defaults-rollback.sh` | Undoes the macOS system defaults that `make defaults` wrote, and the app plists that post-install imported. For each import it holds a line that deletes the app's whole preferences domain, and run long after the import, that line takes every setting made in the app since. `make uninstall` and `nuke-mrk` therefore name those apps and ask about them separately. Until 2026-09-27 they ran the whole file on one yes: on this Mac, 33 apps' preferences. It does **not** cover the app-preference scripts that Phase 3 runs for Safari, Helium, AlDente, Audio Hijack, Fission and Rogue Amoeba. Nor does it cover the default apps that `default-apps --apply` sets. Those scripts write their defaults directly |
+| `~/.mrk/defaults-rollback.sh` | Undoes the macOS system defaults that `make defaults` wrote, and the app plists that post-install imported. For each import it holds a line that deletes the app's whole preferences domain, and run long after the import, that line takes every setting made in the app since. `make uninstall` and `nuke-mrk` therefore name those apps and ask about them separately. Until 2026-09-27 they ran the whole file on one yes: on this Mac, 33 apps' preferences. It does **not** cover the app-preference scripts that Phase 3 runs for Safari, AlDente, Audio Hijack, Fission and Rogue Amoeba. Nor does it cover the default apps that `default-apps --apply` sets. Those scripts write their defaults directly |
 | `~/.mrk/hardening-rollback.sh` | Undoes the security hardening |
 | `~/.mrk/services-rollback.sh` | Undoes `trim-services`: turns the background services it disabled back on. `make uninstall` and `nuke-mrk` offer it, and `nuke-mrk` keeps it when you decline. Until 2026-09-27 neither offered it, and `nuke-mrk` sent it to the Trash while the services stayed off |
 | `~/.mrk/sync-ignore` | The formula names and cask names that `sync` does not offer. One name per line. sync creates this file when you accept its offer to ignore a declined package |
