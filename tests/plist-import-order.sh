@@ -170,7 +170,8 @@ ENTRIES="$W/entries"
 mrk_config_entries "$R/config/app-prefs.tsv" | awk -F'\t' -v OFS='\t' '{ print $3, $1, $2, $4 }' > "$ENTRIES"
 n_entries=$(wc -l < "$ENTRIES" | tr -d ' ')
 
-# The six W-2 names. Each checks a key its defaults script writes, holding the
+# The W-2 names, less Helium, which is no longer installed. Each checks a key
+# its defaults script writes, holding the
 # opposite value in the saved plist, so the result shows which write came last.
 W2_CHECKS="$W/w2"
 cat > "$W2_CHECKS" <<'EOF'
@@ -179,14 +180,13 @@ com.rogueamoeba.soundsource	SUAutomaticallyUpdate	1	0
 com.rogueamoeba.audiohijack	applicationTheme	0	2
 com.rogueamoeba.farrago	SUAutomaticallyUpdate	1	0
 com.rogueamoeba.Piezo	SUAllowsAutomaticUpdates	1	0
-net.imput.helium	SUAutomaticallyUpdate	0	1
 EOF
 missing=""
 while IFS=$'\t' read -r id _; do
   grep -qxF "$id" < <(cut -f2 "$ENTRIES") || missing="$missing $id"
 done < "$W2_CHECKS"
 if [[ -z "$missing" ]] && (( n_entries >= 6 )); then
-  pass "post-install imports $n_entries plists, the six W-2 names among them"
+  pass "post-install imports $n_entries plists, the W-2 names among them"
 else
   fail "post-install no longer imports:$missing"
   exit 1
@@ -303,7 +303,7 @@ while IFS=$'\t' read -r id key _ want; do
   [[ "$got" == "$want" ]] || wrong="$wrong, $id $key=${got:-absent} (want $want)"
 done < "$W2_CHECKS"
 if [[ -z "$wrong" ]]; then
-  pass "fresh Mac: mrk's keys land over the six restored domains, not under them"
+  pass "fresh Mac: mrk's keys land over the W-2 restored domains, not under them"
 else
   fail "fresh Mac: ${wrong#, }"
 fi
@@ -425,7 +425,7 @@ else
   fail "configured Mac: imported over: ${overwritten#, } ($(rollback_deletes "$C") rollback deletes)"
 fi
 
-# ── 4. The six installed after the first run ─────────────────────────────────
+# ── 4. The W-2 apps installed after the first run ─────────────────────────────────
 
 L="$W/later"
 machine "$L"; apps none-of-w2
@@ -435,7 +435,7 @@ while IFS= read -r id; do
   exists "$L" "$id" && touched="$touched, $id"
 done <<<"$W2_IDS"
 if [[ -z "$touched" ]]; then
-  pass "apps not installed yet: their six domains are left empty, not given mrk's keys"
+  pass "apps not installed yet: their W-2 domains are left empty, not given mrk's keys"
 else
   fail "apps not installed yet, and their domains were written: ${touched#, }"
 fi
@@ -449,7 +449,7 @@ while IFS=$'\t' read -r id key _ want; do
   fi
 done < "$W2_CHECKS"
 if [[ -z "$not_imported" ]]; then
-  pass "installed later, post-install again: all six imported, mrk's keys over them"
+  pass "installed later, post-install again: all W-2 imported, mrk's keys over them"
 else
   fail "installed later, post-install again: not imported: ${not_imported#, }"; show_out "$L"
 fi
