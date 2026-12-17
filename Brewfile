@@ -86,7 +86,6 @@ cask "loopback", greedy: true
 cask "macwhisper", greedy: true
 cask "openaudible", greedy: true
 cask "piezo", greedy: true
-cask "soundsource", greedy: true
 cask "waves-central", greedy: true
 
 ## Casks - Communication
