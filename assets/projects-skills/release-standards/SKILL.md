@@ -34,7 +34,7 @@ missing ones as a list, and the repo state a release would trip over.
 | Guard | Prevents | Applies to |
 |---|---|---|
 | `notes-gate` | Publishing a bare commit list where a written changelog entry exists. ClipHack 1.25.5 shipped that way. | every app |
-| `ci-gate` | Releasing a commit CI has not proven green, or has not finished testing. The script asks GitHub for the run of `.github/workflows/ci.yml` on `HEAD` (the newest, if a push and a pull request both ran) and stops unless it completed with success, at the end of preflight, before the tests, the version bump and notarization. It filters by the workflow's path, not its name: an unfiltered query also returns the Pages deployment run, which is green on commits where CI is red, as on Transcoder's ccb95bd. It cannot vouch for the bump and docs commits the script makes later, which CI sees only after the push. `--allow-red-ci` is the override. WaxOnWaxOff had it from 2026-07-25; the other eight got it on 2026-12-05, after Barkeep 1.19.3 went out with nothing asking about CI. Magic Backup Machine has no CI: its script stops instead if a `ci.yml` appears, until the gate is ported. | apps with a CI workflow |
+| `ci-gate` | Releasing a commit CI has not proven green, or has not finished testing. The script asks GitHub for the run of `.github/workflows/ci.yml` on `HEAD` (the newest, if a push and a pull request both ran) and stops unless it completed with success, at the end of preflight, before the tests, the version bump and notarization. It filters by the workflow's path, not its name: an unfiltered query also returns the Pages deployment run, which is green on commits where CI is red, as on Transcoder's ccb95bd. It cannot vouch for the bump and docs commits the script makes later, which CI sees only after the push. `--allow-red-ci` is the override. **ClipHack is a deliberate exception from 2026-12-23**: the owner chose not to wait for CI there, when runs were spending 45 to 75 minutes in GitHub's queue. Its gate stops only when CI has already failed on `HEAD`, a failed job in an unfinished or cancelled run included, and warns when there is no result yet. The audit reads it as `yes`. Don't port the wait back in, and don't port the exception out. WaxOnWaxOff had it from 2026-07-25; the other eight got it on 2026-12-05, after Barkeep 1.19.3 went out with nothing asking about CI. Magic Backup Machine has no CI: its script stops instead if a `ci.yml` appears, until the gate is ported. | apps with a CI workflow |
 | `notary` | Discovering a missing keychain profile after a clean build. A profile cannot be exported, so every new Mac hits this. | every app |
 | `notary-lock` | A locked screen reported as a missing profile. notarytool's credentials live in the data-protection keychain, which locks with the screen; on 2026-09-24 a 4 a.m. release went looking for a profile that was there all along. | every app |
 | `py3-subproc` | dmgbuild importing fine and then segfaulting on its first subprocess, shipping an unstyled DMG. | dmgbuild only |
@@ -96,7 +96,8 @@ by nearly any failure.
    `--generated-notes` should feel like a decision, because it is one.
 2. Commit and push everything, and let CI go green. Every script with a CI
    workflow checks the `ci.yml` run on `HEAD` and stops if it is unfinished or
-   red; `--allow-red-ci` overrides it. Every script then runs the test suite
+   red; `--allow-red-ci` overrides it. ClipHack's stops only if it is red, so
+   there is nothing to wait for; look at the run on `main` afterwards. Every script then runs the test suite
    itself, with this Mac's Xcode, before the version bump; `--skip-tests` is for an emergency only.
 3. Run it under `caffeinate`, because notarization is long and a sleeping Mac
    fails it:
