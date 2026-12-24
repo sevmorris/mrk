@@ -1274,6 +1274,56 @@ tool_freshness() {
   done
 }
 
+# runtime_versions REPO — the language runtimes that no updater covers: for each
+# one on this Mac its name, the version here, and the version it is held to,
+# tab-separated. Reads this Mac alone, with no network.
+#   nvm     ~/.nvm, and NVM_VERSION, the release post-install clones
+#   node    nvm's default Node, and its major version
+#   python  the newest Python here that REPO/.python-version matches, and the
+#           newest that pyenv knows, which `brew upgrade pyenv` brings
+# One that is absent has no line. topgrade upgrades none of the three: on
+# 2026-12-23 Node was three security releases behind, and the nvm that
+# post-install cloned had published vulnerabilities (audit 26, DD-1 and DD-2).
+runtime_versions() {
+  local repo=$1 dir="$HOME/.nvm" pin want have known
+  if [[ -s "$dir/nvm.sh" ]]; then
+    pin=$(sed -nE 's/^NVM_VERSION="(v[0-9.]+)".*/\1/p' "$repo/scripts/post-install" 2>/dev/null)
+    # nvm.sh is not written for set -eu, and the caller may have both on.
+    ( set +eu
+      export NVM_DIR="$dir"
+      # shellcheck source=/dev/null
+      . "$dir/nvm.sh" --no-use >/dev/null 2>&1
+      printf 'nvm\tv%s\t%s\n' "$(nvm --version 2>/dev/null)" "$pin"
+      have=$(nvm version default 2>/dev/null)
+      if [[ "$have" =~ ^v([0-9]+)\. ]]; then
+        printf 'node\t%s\t%s\n' "$have" "${BASH_REMATCH[1]}"
+      fi )
+  fi
+  homebrew_on_path || true
+  want=$(tr -d '[:space:]' < "$repo/.python-version" 2>/dev/null) || want=""
+  if [[ -n "$want" ]] && command -v pyenv >/dev/null 2>&1; then
+    have=$(pyenv latest "$want" 2>/dev/null) || have=""
+    known=$(pyenv latest -k "$want" 2>/dev/null) || known=""
+    [[ -z "$have" ]] || printf 'python\t%s\t%s\n' "$have" "$known"
+  fi
+  return 0
+}
+
+# runtime_latest MAJOR — the newest releases of nvm and of Node MAJOR, one line
+# each: the name and the version, tab-separated. Asks GitHub and nodejs.org, and
+# returns 1 with the reason on stderr when either gives no answer.
+runtime_latest() {
+  local major=$1 nvm node
+  nvm=$(GIT_TERMINAL_PROMPT=0 git ls-remote --tags --refs --sort=-version:refname \
+        https://github.com/nvm-sh/nvm.git 'v*' 2>/dev/null \
+        | awk -F/ '$NF ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ && !done { print $NF; done = 1 }') || nvm=""
+  [[ -n "$nvm" ]] || { echo "GitHub gave no nvm release" >&2; return 1; }
+  node=$(curl -fsS --max-time 15 "https://nodejs.org/dist/latest-v$major.x/SHASUMS256.txt" 2>/dev/null \
+        | awk '!done && match($2, /^node-v[0-9]+\.[0-9]+\.[0-9]+/) { print substr($2, 6, RLENGTH - 5); done = 1 }') || node=""
+  [[ -n "$node" ]] || { echo "nodejs.org gave no Node $major release" >&2; return 1; }
+  printf 'nvm\t%s\nnode\t%s\n' "$nvm" "$node"
+}
+
 # MRK_SELF_CHANGING_KEYS — the preference keys an app, or macOS for it, rewrites
 # without anyone changing a setting, in any domain: globs for a key's name.
 # snapshot-prefs leaves a plist out of its commit when nothing but such keys
