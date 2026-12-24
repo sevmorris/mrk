@@ -327,8 +327,14 @@ if ! _casks_out=$($HOMEBREW list --cask 2>/dev/null); then
   err "brew list --cask failed — cannot determine installed casks"
   exit 1
 fi
+# When Homebrew renames a cask, it leaves a symlink with the old name in the
+# Caskroom, and brew list prints both names. The old name is not a second
+# package, so skip it: sync offered it beside the new one, and the Brewfile
+# held balenaetcher and etcher, one app, from 2026-12-09 (audit 26).
+_caskroom="${HOMEBREW%/bin/brew}/Caskroom"
 while IFS= read -r pkg; do
-  [[ -n "$pkg" ]] && installed_casks["$pkg"]=1
+  [[ -n "$pkg" ]] || continue
+  [[ -L "$_caskroom/$pkg" ]] || installed_casks["$pkg"]=1
 done <<< "$_casks_out"
 
 # A successful read that returns nothing is the other half of the guard above,

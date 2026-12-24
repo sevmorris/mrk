@@ -15,7 +15,6 @@ android-platform-tools	Android SDK Platform-Tools — Android SDK component
 antigravity	Google Antigravity — agent-first AI coding environment
 appcleaner	Completely uninstall apps and all their leftover files
 audio-hijack	Record and process audio from any application
-balenaetcher	Flash OS images to SD cards and USB drives
 bash	Modern shell (Bash 5.x) with improved features
 bash-completion@2	Tab completion for bash 4 and newer — where Homebrew formulae install their completion scripts
 bat	cat clone with syntax highlighting and Git integration
