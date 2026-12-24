@@ -330,7 +330,7 @@ pull-prefs
 
 > **Caution:** `dock-setup` deletes every item from the Dock before it adds the new items, and it does not ask you to confirm. It does save the layout first: it exports `com.apple.dock` to `~/.mrk/plist-backups/com.apple.dock.plist` and appends a `defaults import` line to `~/.mrk/defaults-rollback.sh`. The snapshot is written once and never refreshed, so a second `make dock` cannot overwrite the original with the layout it just applied.
 
-**`dock-setup`** fills the Dock from the list in `config/dock.txt`. The list is the Dock this Mac had on 2026-09-28. Its last item is the `~/Work Apps` directory, which dock-setup adds only when it exists.
+**`dock-setup`** fills the Dock from the list in `config/dock.txt`. The list is the Dock of this Mac. Its last item is the `~/Work Apps` directory, which dock-setup adds only when it exists.
 
 ```bash
 make dock                 # Replace the Dock with the list

@@ -18,7 +18,6 @@ Each name links to its App Store page.
 | [Logic Pro](https://apps.apple.com/app/id634148309) | Large download; its sound library downloads separately, inside the app |
 | [Numbers](https://apps.apple.com/app/id361304891) | Installed as `Numbers Creator Studio.app` |
 | [Pages](https://apps.apple.com/app/id361309726) | Installed as `Pages Creator Studio.app` |
-| [Parcel Classic](https://apps.apple.com/app/id639968404) | |
 | [Pixelmator Pro](https://apps.apple.com/app/id1289583905) | |
 | [Xcode](https://apps.apple.com/app/id497799835) | Large download; needed to build the app repositories in `~/Projects` |
 
@@ -59,4 +58,5 @@ same day. GarageBand's sounds were left in `/Library/Application Support/GarageB
 `/Library/Audio/Apple Loops`: Logic Pro reads the loops and the instrument library.
 
 Pure Paste was not on this Mac on 2026-11-05, and was taken off the list that day (audit 23,
-AA-18). BetterSnapTool was not on it on 2026-12-24, and was taken off that day (audit 26, DD-5).
+AA-18). BetterSnapTool and Parcel Classic were not on it on
+2026-12-24, and were taken off that day (audit 26, DD-5).
