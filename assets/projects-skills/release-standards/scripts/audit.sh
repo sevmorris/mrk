@@ -143,9 +143,8 @@ for d in "${REPOS[@]}"; do
   [[ -n $(find "$d" -maxdepth 3 -name '*.xcodeproj' -not -path '*/build/*' 2>/dev/null | head -1) ]] && xcodeproj=1
   # ci-gate reads the run of .github/workflows/ci.yml for HEAD, so it only means
   # something for a repo that has that workflow. Magic Backup Machine has no CI;
-  # its script stops instead if a ci.yml ever appears without the gate. ClipHack's
-  # gate stops on a red run but does not wait for one, by the owner's decision;
-  # it asks the same question, so it reads as present.
+  # its script stops instead if a ci.yml ever appears without the gate. The
+  # gate stops on a red run but does not wait for one, by the owner's decision.
   hasci=0
   [[ -f "$d/.github/workflows/ci.yml" ]] && hasci=1
   printf '%-24s' "$name"
