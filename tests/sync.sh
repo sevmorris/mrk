@@ -394,6 +394,30 @@ else
   fail "sync --check with a failing brew list: rc $rc, stdout: $(tr '\n' ';' < "$W/check.out")"
 fi
 
+# A cask Homebrew renamed: brew list prints the new name and the old one, whose
+# Caskroom entry is a symlink to the new. Only the new name is a package, so a
+# Brewfile with the old name gets the new one to add and the old one to prune.
+HB="$W/hb"
+mkdir -p "$HB/bin" "$HB/Caskroom/zq-new-name"
+ln -s "$W/stubs/brew" "$HB/bin/brew"
+ln -s zq-new-name "$HB/Caskroom/zq-old-name"
+cp "$FIX/casks" "$FIX/casks.ok"
+printf 'zq-new-name\nzq-old-name\n' >> "$FIX/casks"
+renamed_drift() {
+  (cd "$W/home" && env HOME="$W/home" PATH="$W/stubs:$PATH" MRK_BREW="$HB/bin/brew" FIX="$FIX" \
+    bash "$R/scripts/sync" --check 2>/dev/null) | grep -E 'zq-(new|old)-name'
+}
+got="$(renamed_drift)"
+printf 'cask "zq-old-name", greedy: true\n' >> "$R/Brewfile"
+got_old="$(renamed_drift)"
+git -C "$R" checkout -q -- Brewfile
+mv "$FIX/casks.ok" "$FIX/casks"
+if [[ "$got" == $'add\tcask\tzq-new-name' && "$got_old" == $'add\tcask\tzq-new-name\nprune\tcask\tzq-old-name' ]]; then
+  pass "a renamed cask is one package: the new name to add, the old name to prune"
+else
+  fail "a renamed cask: got $(tr '\n\t' '; ' <<<"$got"), and with the old name in the Brewfile $(tr '\n\t' '; ' <<<"$got_old")"
+fi
+
 # ── 7. Decisions on the command line ─────────────────────────────────────────
 #
 # What Barkeep runs in place of the picker: one package a run, no terminal.

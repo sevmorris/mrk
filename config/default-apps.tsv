@@ -10,7 +10,7 @@
 # scheme:NAME for a URL scheme. A line that starts with # is a comment, and
 # an empty line is ignored. To find a file's type: mdls -name kMDItemContentType FILE
 
-# Web: DuckDuckGo is the browser.
+# Web: Big Louie Browser is the browser.
 scheme:http	com.sevmorris.scwegbrowser
 scheme:https	com.sevmorris.scwegbrowser
 public.html	com.sevmorris.scwegbrowser

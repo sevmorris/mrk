@@ -554,8 +554,8 @@ fi
 # git_clone_pinned clones the tag and refuses it unless it still names
 # NVM_COMMIT, and nothing lands in ~/.nvm until it passes. Bump the two
 # together: git ls-remote https://github.com/nvm-sh/nvm.git 'refs/tags/<tag>^{}'
-NVM_VERSION="v0.40.4"
-NVM_COMMIT="62387b8f92aa012d48202747fd75c40850e5e261"
+NVM_VERSION="v0.42.0"
+NVM_COMMIT="2c3c81460220c3164d991cfcd68f130dc85e25e2"
 
 if [[ -s "$HOME/.nvm/nvm.sh" ]]; then
   logskip "nvm" "already installed at ~/.nvm"
