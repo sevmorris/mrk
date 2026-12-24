@@ -467,7 +467,12 @@ import_plist(){
 # same file, so each plist is restored from the name it was saved under. Read
 # whole before the first import. A line that is not one app counts as a failed
 # step, and the others are still imported.
+#
+# An app that is not installed is skipped, and kept in APP_PREFS_LATE: the apps
+# of config/companion-apps.txt are installed further down, and their plists are
+# imported right after.
 APP_PREFS_FILE="$REPO_ROOT/config/app-prefs.tsv"
+APP_PREFS_LATE=()
 if [[ ! -d "$LOCAL_PREFS_DIR" ]]; then
   : # preferences will be noted in make all summary
 else
@@ -487,6 +492,7 @@ else
       continue
     fi
     IFS=$'\t' read -r ap_domain ap_file ap_app ap_name <<< "$ap_line"
+    [[ -d "$ap_app" ]] || APP_PREFS_LATE+=("$ap_line")
     import_plist "$ap_app" "$ap_domain" "$LOCAL_PREFS_DIR/$ap_file" "$ap_name" || failed=$(( failed + 1 ))
   done
 
@@ -719,6 +725,15 @@ fi
 source "$SCRIPT_DIR/install-apps"
 install_companion_apps
 failed=$(( failed + COMPANION_FAILED ))
+
+# The plists of the apps installed just now, Big Louie Browser's on a new Mac.
+# Here, before anything can open the app: its first launch writes keys, and
+# import_plist would then take it for configured on every later run.
+for ap_line in ${APP_PREFS_LATE[@]+"${APP_PREFS_LATE[@]}"}; do
+  IFS=$'\t' read -r ap_domain ap_file ap_app ap_name <<< "$ap_line"
+  [[ -d "$ap_app" ]] || continue
+  import_plist "$ap_app" "$ap_domain" "$LOCAL_PREFS_DIR/$ap_file" "$ap_name" || failed=$(( failed + 1 ))
+done
 
 ###############################################################################
 # Application preferences — defaults write scripts                            #

@@ -12,6 +12,10 @@
 # for a top-level plist must name a file of it. A copy of the script that reads
 # a bad table must stop before it exports anything.
 #
+# Big Louie Browser is saved by PREFS_KEEP: its settings reach mrk-prefs, and
+# the names of sites, the marks for work whose result is kept elsewhere, and a
+# key no rule names do not.
+#
 # Until 2026-09-30 any difference from the last commit made a commit, and in
 # the sixty snapshots before then a plist had changed in nothing but update
 # check times, window positions, launch counters and the like 274 times.
@@ -570,6 +574,80 @@ refused "a file listed two times in the table" "lists the file One.plist two tim
   $'com.example.Two\tOne.plist\t/Applications/Two.app\tTwo'
 refused "a file path out of ~/.mrk/preferences" "not the name of a plist" $'com.example.Two\t../Two.plist\t/Applications/Two.app\tTwo'
 refused "no table" "Cannot read"
+
+# ── 15c. PREFS_KEEP: only the settings of Big Louie Browser ──────────────────
+
+# A rule for a file the table does not list is dead, and a renamed file would
+# lose its rules and be saved whole, the names of sites included.
+keep_files=$(sed -n '/^PREFS_KEEP=(/,/^)/p' "$REPO_ROOT/scripts/snapshot-prefs" \
+  | grep -oE "'[A-Za-z0-9._-]+\.plist\|" | tr -d "'|" | sort -u)
+orphans=$(comm -23 <(printf '%s\n' "$keep_files") <(cut -f2 <<<"$entries" | sort -u) | tr '\n' ' ')
+if grep -qxF BigLouieBrowser.plist <<<"$keep_files" && [[ -z "$orphans" ]]; then
+  pass "every PREFS_KEEP rule names a file of config/app-prefs.tsv, BigLouieBrowser.plist among them"
+else
+  fail "PREFS_KEEP names plists config/app-prefs.tsv does not list: ${orphans:-(no rule for BigLouieBrowser.plist)}"
+fi
+
+BROWSER=com.sevmorris.scwegbrowser
+mkdir -p "$W/Apps/Big Louie Browser.app"
+printf '%s\tBigLouieBrowser.plist\t%s\tBig Louie Browser\n' "$BROWSER" "$W/Apps/Big Louie Browser.app" \
+  > "$C/config/app-prefs.tsv"
+# browser WORD — write the browser's domain: "settings", or "none", which holds
+# nothing to keep
+browser() {
+  python3 - "$D/$BROWSER.plist" "$1" <<'PY'
+import plistlib, sys
+drop = {
+    "preferences.appearance.website-page-zoom": {"secret-site.example": 1.5},
+    "com.duckduckgo.passwordmanager.do-not-prompt-domains": ["secret-site.example"],
+    "com.duckduckgo.fireproofing.allowedDomains": ["secret-site.example"],
+    "com.duckduckgo.contentblocker.unprotectedDomains": ["secret-site.example"],
+    "preferences.autoplay.seeded-domains": ["secret-site.example"],
+    "scweg.searchPageNoAIDefaultsApplied": True,
+    "preferences.custom-last-used-download-location": "file:///secret-site.example/",
+    "a.key.no.rule.names": "secret-site.example"}
+keep = {
+    "preferences.tabs.new-tab-position": "atEnd", "preferences_youtube-ad-blocking_enabled": True,
+    "aichat.showSearchAndDuckAIToggle": False, "pinning.pinned-views": ["autofill", "homeButton"],
+    "com.duckduckgo.bookmarks.sort.mode": b'{"manual":{}}', "pinned.tabs.migrated": True,
+    "spelling.check.enabled.once": True, "WebContinuousSpellCheckingEnabled": False}
+if sys.argv[2] == "settings":
+    drop.update(keep)
+with open(sys.argv[1], "wb") as f:
+    plistlib.dump(drop, f)
+PY
+}
+copy_snap() { "${ENV[@]}" "$C/scripts/snapshot-prefs" "$@" > "$W/out" 2>&1; RC=$?; }
+want_keys="WebContinuousSpellCheckingEnabled aichat.showSearchAndDuckAIToggle com.duckduckgo.bookmarks.sort.mode pinned.tabs.migrated pinning.pinned-views preferences.tabs.new-tab-position preferences_youtube-ad-blocking_enabled spelling.check.enabled.once"
+saved_keys() {
+  "$REAL_GIT" -C "$ORIGIN" show HEAD:BigLouieBrowser.plist \
+    | python3 -c 'import plistlib,sys; print(*sorted(plistlib.loads(sys.stdin.buffer.read())))'
+}
+browser settings
+copy_snap
+if (( RC == 0 )) && [[ "$(saved_keys)" == "$want_keys" ]] && clean \
+   && ! grep -rqF secret-site.example "$P" --exclude-dir=.git; then
+  pass "Big Louie Browser: its settings are saved, and no site, mark or unknown key"
+else
+  fail "Big Louie Browser: rc $RC, saved $(saved_keys)"; show
+fi
+n_pushed=$(pushed)
+browser none
+copy_snap
+if (( RC == 0 )) && [[ "$(pushed)" == "$n_pushed" && "$(saved_keys)" == "$want_keys" ]] && clean \
+   && grep -q 'no settings here yet' "$W/out"; then
+  pass "Big Louie Browser with none of its settings set: skipped, and the saved copy kept"
+else
+  fail "Big Louie Browser with no settings: rc $RC, saved $(saved_keys)"; show
+fi
+echo "not a plist" > "$D/$BROWSER.plist"
+copy_snap --check
+if (( RC == 0 )) && grep -qx $'BigLouieBrowser.plist\t\tunread' "$W/out" && [[ "$(pushed)" == "$n_pushed" ]] && clean; then
+  pass "Big Louie Browser with an export that cannot be read: unread, and the saved copy kept"
+else
+  fail "Big Louie Browser with an export that cannot be read: rc $RC"; show
+fi
+rm -f "$D/$BROWSER.plist"
 
 # ── 15b. An app that cannot be read: unread, and its saved copy kept ─────────
 

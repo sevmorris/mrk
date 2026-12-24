@@ -13,6 +13,9 @@
 # A line that starts with # is a comment, and an empty line is ignored. Keep
 # the lines in byte order (LC_ALL=C sort), which is the order of the domains.
 #
+# Big Louie Browser keeps more than settings in its domain, so snapshot-prefs
+# saves only the keys that PREFS_KEEP there names.
+#
 # Not here: the io.github.sevmorris.* domains. snapshot-prefs saves each of
 # them as a group, KeyVault's excepted, and post-install imports each one
 # whether the app is installed or not. Both scripts refuse a line for one.
@@ -28,5 +31,6 @@ com.rogueamoeba.Piezo	Piezo.plist	/Applications/Piezo.app	Piezo
 com.rogueamoeba.audiohijack	AudioHijack.plist	/Applications/Audio Hijack.app	Audio Hijack
 com.rogueamoeba.farrago	Farrago.plist	/Applications/Farrago.app	Farrago
 com.rogueamoeba.soundsource	SoundSource.plist	/Applications/SoundSource.app	SoundSource
+com.sevmorris.scwegbrowser	BigLouieBrowser.plist	/Applications/Big Louie Browser.app	Big Louie Browser
 com.tclementdev.timemachineeditor.application	TimeMachineEditor.plist	/Applications/TimeMachineEditor.app	TimeMachineEditor
 org.musicbrainz.Picard	Picard.plist	/Applications/MusicBrainz Picard.app	MusicBrainz Picard

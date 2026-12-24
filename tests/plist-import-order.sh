@@ -31,7 +31,8 @@
 # sudo, osascript, launchctl and open are stubs that run nothing, nvm is a stub
 # with a default already set, and scripts/install-apps,
 # assets/media-opener/install.sh and scripts/default-apps are replaced by
-# no-ops: they write no preferences, and Media Opener would build an app and
+# no-ops, but for the one app that the case of an app post-install installs
+# itself names: they write no preferences, and Media Opener would build an app and
 # default-apps would change this Mac's default apps. Nothing reaches the network, System Events, launchd
 # or the apps' real settings.
 #
@@ -94,7 +95,10 @@ cp -p "$REPO_ROOT/assets/topgrade.toml" "$R/assets/"
 cp -p "$REPO_ROOT/.python-version" "$R/"
 cat > "$R/scripts/install-apps" <<'EOF'
 #!/usr/bin/env bash
-install_companion_apps() { COMPANION_FAILED=0; }
+install_companion_apps() {
+  COMPANION_FAILED=0
+  if [[ -f "$SCRATCH/late-app" ]]; then mkdir -p "$(cat "$SCRATCH/late-app")"; fi
+}
 EOF
 mkdir -p "$R/assets/media-opener"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$R/assets/media-opener/install.sh"
@@ -214,6 +218,10 @@ machine() {
   while IFS=$'\t' read -r _ id file _; do
     saved="$d/home/.mrk/preferences/${file%.plist}"
     /usr/bin/defaults write "$saved" mrkTestSaved -string "$id"
+    # A key snapshot-prefs keeps: it saves this app's settings only
+    if [[ "$file" == BigLouieBrowser.plist ]]; then
+      /usr/bin/defaults write "$saved" preferences.tabs.new-tab-position -string atEnd
+    fi
     if read -r _ key savedv _ < <(grep -F "$id"$'\t' "$W2_CHECKS"); then
       /usr/bin/defaults write "$saved" "$key" -int "$savedv"
     fi
@@ -245,9 +253,10 @@ run_snap() {
 }
 
 # saved VERB LOG — the domain and saved file of each `defaults VERB DOMAIN PATH`
-# in LOG, the path cut to what follows preferences/, sorted
+# in LOG, the path cut to what follows preferences/, or to the file name for an
+# export snapshot-prefs filters on its way there, sorted
 saved() {
-  awk -v verb="$1" '$1 == verb { p = $3; sub(/.*\/preferences\//, "", p); print $2 "\t" p }' "$2" | LC_ALL=C sort
+  awk -v verb="$1" '$1 == verb { p = $3; if (!sub(/.*\/preferences\//, "", p)) sub(/.*\//, "", p); print $2 "\t" p }' "$2" | LC_ALL=C sort
 }
 
 get()    { /usr/bin/defaults read "$1/domains/$2" "$3" 2>/dev/null; }  # get DIR DOMAIN KEY
@@ -382,6 +391,26 @@ if (( rc_bad != 0 )) && [[ -z "$not_imported" ]] && ! exists "$B" io.github.sevm
 else
   fail "a line that is not one app: exit $rc_bad, not imported: ${not_imported#, }; KeyVault $(exists "$B" io.github.sevmorris.KeyVault && echo IMPORTED || echo absent)"
   show_out "$B"
+fi
+
+# ── 1d. An app that post-install installs itself ─────────────────────────────
+
+# Big Louie Browser comes from config/companion-apps.txt, after the imports. Its
+# plist must be imported in the same run: on the next one the browser has run,
+# and has preferences.
+L="$W/late"
+machine "$L"; apps all
+rm -rf "${APPS:?}/Big Louie Browser.app"
+printf '%s\n' "$APPS/Big Louie Browser.app" > "$W/late-app"
+run_pi "$L"
+rc_late=$?
+rm -f "$W/late-app"
+if (( rc_late == 0 )) && [[ "$(get "$L" com.sevmorris.scwegbrowser preferences.tabs.new-tab-position)" == atEnd ]] \
+   && (( $(rollback_deletes "$L") == n_entries + 1 )); then
+  pass "an app that post-install installs: its plist imported in the same run, with one rollback line"
+else
+  fail "an app that post-install installs: exit $rc_late, $(rollback_deletes "$L") rollback deletes for $((n_entries + 1)) imports"
+  show_out "$L"
 fi
 
 # ── 2. The same Mac again: nothing is imported twice ─────────────────────────
