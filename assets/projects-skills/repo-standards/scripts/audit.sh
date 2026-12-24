@@ -5,10 +5,10 @@
 # everything around it, for every repository on the account: branch rules,
 # deleting a branch when its pull request merges, secret push protection,
 # vulnerability alerts, Pages, licence, README, tests in CI, the runners CI
-# tests on, current CI actions, CI runs that a new push cancels, and no
-# committed executables. It reads the
-# published state from GitHub, so a repository with no clone here is still
-# audited. It changes nothing.
+# tests on, which repositories start Mac tests by themselves, current CI
+# actions, CI runs that a new push cancels, and no committed executables. It
+# reads the published state from GitHub, so a repository with no clone here is
+# still audited. It changes nothing.
 #
 # Usage: audit.sh [-v] [--owner NAME] [REPO...]
 #   REPO       audit only these repositories (default: every non-archived one)
@@ -138,6 +138,13 @@ CI_MACOS_LEGS=(macos-15 macos-26)   # every GA Apple-silicon image
 CI_TOOLCHAIN_LEG=xcode-27           # macOS 27; workflows pin its Xcode to the release Mac's, 27.3
 CI_RETIRED=(macos-13 macos-14)      # macos-14: brownouts through Oct 2026, gone 2026-11-02
 CI_INTEL_LEG=macos-26-intel         # Intel Macs stop at macOS 26
+# ci-mac-auto: the only repositories whose Mac tests start on every push and pull
+# request, by the owner's decision on 2026-12-24. GitHub runs five macOS jobs at a
+# time for the whole account, so every other app's are started by hand. Adding a
+# name here is the owner's choice, not a fix for a gap.
+# shellcheck disable=SC2034  # read through in_list's nameref
+MAC_CI_ON_PUSH=(DoublEnder WaxOnWaxOff)
+MAC_TESTS='xcodebuild[^#]*[[:space:]]test([[:space:]]|$)|swift test'
 runner_in() { $GREP -qE "(^|[^A-Za-z0-9-])$1([^A-Za-z0-9-]|\$)"; }
 ships_intel() { # repo -> true if its clone here builds an Xcode app universal
   local d="${CLONE[$1]:-}" p
@@ -159,7 +166,7 @@ exempt() { # repo standard -> prints the reason if exempt
 # Each prints: yes | -- | n/a, then a tab and a note. -- always carries the note
 # that says what to do.
 
-STANDARDS=(branch-rules auto-delete push-protect vuln-alerts no-binaries nojekyll pages-https homepage deploys licence readme tests-in-ci ci-matrix ci-current ci-cancel)
+STANDARDS=(branch-rules auto-delete push-protect vuln-alerts no-binaries nojekyll pages-https homepage deploys licence readme tests-in-ci ci-matrix ci-mac-auto ci-current ci-cancel)
 
 audit_repo() { # name visibility default_branch -> one TSV line per standard
   local r="$1" vis="$2" def="$3" j tree
@@ -255,7 +262,7 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
   if [[ -n $wf && $(gh api "repos/$OWNER/$r/actions/permissions" --jq '.enabled' 2>/dev/null) == false ]]; then
     wf=""; no_wf="Actions is off, so no workflow runs"
   fi
-  local wftext="" one pr_runs=0 nocancel=""
+  local wftext="" one pr_runs=0 nocancel="" triggers mac_tests=0 mac_push="" mac_pr=""
   if [[ -n $wf ]]; then
     while IFS= read -r f; do
       one=$(gh api "repos/$OWNER/$r/contents/$f?ref=$def" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null)
@@ -266,6 +273,14 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
       if $GREP -qE '(^|[[:space:],[])pull_request(_target)?([[:space:]:,]|\]|$)' <<<"$one"; then
         pr_runs=1
         $GREP -qE '^[[:space:]]*cancel-in-progress:[[:space:]]*[^[:space:]f]' <<<"$one" || nocancel+="${f##*/} "
+      fi
+      # ci-mac-auto, file by file too: what starts the workflow that holds the
+      # Mac tests. Only its `on:` block counts, since a step can say `git push`.
+      if $GREP -qE "$MAC_TESTS" <<<"$(awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' <<<"$one")"; then
+        mac_tests=1
+        triggers=$(awk '/^["'\'']?on["'\'']?:/ { on = 1; print; next } /^[^[:space:]]/ { on = 0 } on' <<<"$one")
+        $GREP -qE '(^|[[:space:],[])push([[:space:]:,]|\]|$)' <<<"$triggers" && mac_push+="${f##*/} "
+        $GREP -qE '(^|[[:space:],[])pull_request(_target)?([[:space:]:,]|\]|$)' <<<"$triggers" && mac_pr+="${f##*/} "
       fi
     done <<<"$wf"
   fi
@@ -307,7 +322,7 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
   # Comments are stripped first: workflows explain why macos-14 is not used.
   local ci_text gaps="" leg
   ci_text=$(sed -E 's/(^|[[:space:]])#.*$//' <<<"$wftext")
-  if ! $GREP -qE 'xcodebuild[^#]*[[:space:]]test([[:space:]]|$)|swift test' <<<"$ci_text"; then
+  if ! $GREP -qE "$MAC_TESTS" <<<"$ci_text"; then
     out ci-matrix n/a "no Xcode or Swift tests in CI"
   else
     for leg in "${CI_MACOS_LEGS[@]}" "$CI_TOOLCHAIN_LEG"; do
@@ -322,6 +337,15 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
     if [[ -z $gaps ]]; then out ci-matrix yes
     else out ci-matrix -- "${gaps%; } (WaxOnWaxOff's ci.yml has the matrix, DoublEnder's the Intel leg)"; fi
   fi
+
+  # ci-mac-auto: Mac tests start by themselves in the listed repositories, and
+  # nowhere else.
+  if (( ! mac_tests )); then out ci-mac-auto n/a "no Xcode or Swift tests in CI"
+  elif in_list "$r" MAC_CI_ON_PUSH; then
+    if [[ -n $mac_push && -n $mac_pr ]]; then out ci-mac-auto yes "on every push and pull request"
+    else out ci-mac-auto -- "its Mac tests must start on every push and pull request (MAC_CI_ON_PUSH)"; fi
+  elif [[ -z $mac_push$mac_pr ]]; then out ci-mac-auto yes "started by hand"
+  else out ci-mac-auto -- "Mac tests start by themselves: make that workflow workflow_dispatch only (KeyVault's ci.yml), or ask the owner to add it to MAC_CI_ON_PUSH"; fi
 
   if [[ -z $wf ]]; then out ci-current n/a "$no_wf"
   else

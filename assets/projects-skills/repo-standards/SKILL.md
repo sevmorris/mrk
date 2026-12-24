@@ -58,6 +58,7 @@ protect there: a repo with no Pages site cannot need `.nojekyll`.
 | `readme` | A repository that does not say what it is. | all, except exemptions | write one |
 | `tests-in-ci` | Tests that exist and never run, so they rot. `release.sh` running them counts. | repos with tests | port WaxOnWaxOff's `build-and-test` job |
 | `ci-matrix` | CI passing on images users have left, never compiling what ships, or never running a slice that ships. On 2026-10-04 four repos tested on macos-15 alone, none built with Xcode 27 (which every release uses), two universal apps had never run their Intel slice, and two jobs sat on macos-14, which GitHub fails in brownouts through October 2026 and retires on 2026-11-02. | repos whose CI runs Xcode or Swift tests | a leg per gap the note names: WaxOnWaxOff's `ci.yml` for the matrix, DoublEnder's for the Intel leg |
+| `ci-mac-auto` | Personal apps filling GitHub's Mac queue. The whole account gets five macOS jobs at a time, and on 2026-12-24 a night's merges were still queued the next morning. By the owner's decision that day only DoublEnder and WaxOnWaxOff (`MAC_CI_ON_PUSH` in `scripts/audit.sh`) test on every push and pull request; the check also fails if either of them stops. | repos whose CI runs Xcode or Swift tests | `on: workflow_dispatch:` alone in `ci.yml`, as in KeyVault's, with any Linux-only checks moved to a `lint.yml`, as in FilmStrip's. Adding an app to the list is the owner's choice |
 | `ci-current` | CI breaking when GitHub removes an action's runtime. The Node 20 warning was in every mrk run. | repos with workflows | bump each `uses:` to its current major, after reading its release notes |
 | `ci-cancel` | A stale run going to the end. A push to a pull request starts a run, and the one for the commit before it ran on to its finish: on 2026-10-29 mrk#142 had two 11-minute runs at once, the first for a commit no one would read, and no workflow on the account cancelled one. | each workflow that runs on `pull_request` | mrk's `ci.yml` `concurrency:` block: the group is the workflow and the pull request's number, or the run id for any other event, with `cancel-in-progress: true`, so a push to `main` is never cancelled and never waits |
 
@@ -170,6 +171,13 @@ from reopening it.
   a routine push from looking like a pile-up. The tool always keeps the
   deployment serving the site, and with `--repo` it needs no clone. `mrk-push`
   already prunes mrk's; the other repos grow until someone runs it.
+- **A green run can have skipped its Mac legs.** `scripts/ci-changes.sh` skips them
+  when the same app code already passed on all of them; the run's `changes` job
+  links to the run that did. `gh workflow run ci.yml` runs every test regardless.
+  Only DoublEnder and WaxOnWaxOff carry it.
+- **Most apps have no CI run on a commit, and that is right.** Their `ci.yml` is
+  started by hand (`ci-mac-auto`), so `tests-in-ci` and `ci-matrix` read what it
+  would run, not what ran. Run the suite here before opening a pull request.
 - **ci-matrix's runner lists are dated.** `CI_MACOS_LEGS`, `CI_TOOLCHAIN_LEG`,
   `CI_RETIRED` and `CI_INTEL_LEG` at the top of `scripts/audit.sh` name GitHub's
   images as of 2026-10-04. Each autumn a new macOS image arrives and the oldest
@@ -190,7 +198,8 @@ Run `audit.sh <name>` as soon as it exists on GitHub, and apply what applies:
 - delete-branch-on-merge, whatever its visibility
 - Dependabot alerts, if it has a dependency manifest GitHub reads
 - a README, and a licence (§3)
-- CI that runs its tests on the `ci-matrix` runners, if it has tests
+- CI that runs its tests on the `ci-matrix` runners, if it has tests, started by
+  hand if they need a Mac (`ci-mac-auto`)
 - `.nojekyll`, HTTPS and the homepage, if it gets a Pages site
 
 Then add it to the owner's `pushall` sweep by cloning it under `~/Projects`, so
