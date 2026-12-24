@@ -131,11 +131,11 @@ EXEMPT=(
 )
 
 # ci-matrix's runner lists, as of 2026-10-04. GitHub keeps two GA macOS images
-# and a preview, and each autumn a new one arrives and the oldest is deprecated:
-# then update these and the workflows in the same session. CI_TOOLCHAIN_LEG
-# follows the Xcode the release Mac builds with.
+# and one for the newest Xcode, and each autumn a new one arrives and the oldest
+# is deprecated: then update these and the workflows in the same session.
+# CI_TOOLCHAIN_LEG follows the Xcode the release Mac builds with.
 CI_MACOS_LEGS=(macos-15 macos-26)   # every GA Apple-silicon image
-CI_TOOLCHAIN_LEG=xcode-27           # macOS 27 with Xcode 27.0, the release toolchain
+CI_TOOLCHAIN_LEG=xcode-27           # macOS 27; workflows pin its Xcode to the release Mac's, 27.3
 CI_RETIRED=(macos-13 macos-14)      # macos-14: brownouts through Oct 2026, gone 2026-11-02
 CI_INTEL_LEG=macos-26-intel         # Intel Macs stop at macOS 26
 runner_in() { $GREP -qE "(^|[^A-Za-z0-9-])$1([^A-Za-z0-9-]|\$)"; }

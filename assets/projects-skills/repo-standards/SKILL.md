@@ -174,8 +174,9 @@ from reopening it.
   `CI_RETIRED` and `CI_INTEL_LEG` at the top of `scripts/audit.sh` name GitHub's
   images as of 2026-10-04. Each autumn a new macOS image arrives and the oldest
   is deprecated; update the lists and every workflow together, then re-run the
-  audit. `xcode-27` is a public preview, so a red leg there can be GitHub's
-  rather than the code's: re-run it before debugging.
+  audit. `xcode-27` carries several Xcodes, and each workflow pins one: move the
+  pins when the release Mac's Xcode moves, since the audit checks the runner
+  and not the pin.
 - **In zsh, `path` is `$PATH`.** A loop that assigns `path=…` empties the
   command search path for the rest of the line. Name it anything else.
 - **The user's gitconfig sets `color.ui = auto` alone**, so git writes no colour
