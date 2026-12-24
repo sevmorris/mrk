@@ -10,7 +10,7 @@
 # A line that starts with # is a comment, and an empty line is ignored. Keep
 # the lines in byte order (LC_ALL=C sort).
 #
-# Kept as data so adding an app is one line. Three things this list encodes
+# Kept as data so adding an app is one line. Four things this list encodes
 # that are easy to get wrong:
 #
 #   - ClipHack's DMGs are published to a SEPARATE repo, ClipHack-releases. Its
@@ -22,6 +22,10 @@
 #     so the spacing here is load-bearing.
 #   - Perfect Passwords Grabber's repo is sevmorris/ppg. Its clone in
 #     ~/Projects is named PasswordGen, which is not the repo's name.
+#   - Big Louie Browser is a fork whose repo is sevmorris/big-louie-browser, and
+#     whose clone in ~/Projects is named scweg-browser. config/default-apps.tsv
+#     makes it the browser and config/dock.txt puts it in the Dock, so a new Mac
+#     needs it from here.
 #
 # WireHack, JustLoop and JustIn are retired: ClipHack supersedes WireHack, and
 # WaxOn/WaxOff covers JustIn. Cypher/FL2601 is retired too (2026-09-23), and
@@ -31,9 +35,11 @@
 # 0.4. Barkeep is retired too (2026-12-06): mrk's Brewfile is Dipstick's
 # Homebrew window from 0.17. install-apps never deletes an installed copy, and
 # an Intel Mac, or a Brewfile outside mrk, keeps Barkeep 1.19.3.
+Big Louie Browser.app|sevmorris/big-louie-browser|Big Louie Browser
 ClipHack.app|sevmorris/ClipHack-releases|ClipHack
 Dipstick.app|sevmorris/Dipstick|Dipstick
 DoublEnder.app|sevmorris/DoublEnder|DoublEnder
+Downlord.app|sevmorris/Downlord|Downlord
 FilmStrip.app|sevmorris/FilmStrip|FilmStrip
 KeyVault.app|sevmorris/KeyVault|KeyVault
 Magic Backup Machine.app|sevmorris/magic-backup-machine|Magic Backup Machine
