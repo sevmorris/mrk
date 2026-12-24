@@ -170,6 +170,11 @@ from reopening it.
   a routine push from looking like a pile-up. The tool always keeps the
   deployment serving the site, and with `--repo` it needs no clone. `mrk-push`
   already prunes mrk's; the other repos grow until someone runs it.
+- **A green run can have skipped its Mac legs.** `scripts/ci-changes.sh` skips them
+  when the same app code already passed on all of them; the run's `changes` job
+  links to the run that did. `gh workflow run ci.yml` runs every test regardless.
+  A new Swift repo takes the script and the `changes` and `tests-passed` jobs
+  from WaxOnWaxOff's `ci.yml`.
 - **ci-matrix's runner lists are dated.** `CI_MACOS_LEGS`, `CI_TOOLCHAIN_LEG`,
   `CI_RETIRED` and `CI_INTEL_LEG` at the top of `scripts/audit.sh` name GitHub's
   images as of 2026-10-04. Each autumn a new macOS image arrives and the oldest
