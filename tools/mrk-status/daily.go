@@ -1454,7 +1454,8 @@ func checkInstallation(repoRoot, home, binDir string, found drifts) group {
 // written on, snapshot-prefs --check takes about 3.5 seconds, defaults.sh
 // --check 2, and sync --check, brew outdated and sync-login-items --check
 // about 1 each, so together they take as long as snapshot-prefs alone.
-// tidy-projects --check takes 7.4, and runs at most every tidyMaxAge.
+// tidy-projects --check takes 7.4, and runs at most every tidyMaxAge. The
+// releases of nvm and Node come from the network at most every runtimeMaxAge.
 func collect(repoRoot, home, binDir string) []group {
 	var (
 		wg    sync.WaitGroup
@@ -1463,9 +1464,10 @@ func collect(repoRoot, home, binDir string) []group {
 		up    group
 		tm    group
 		tidy  tidyReading
+		rt    runtimeReading
 	)
 	stateDir := filepath.Join(home, ".mrk")
-	wg.Add(9)
+	wg.Add(10)
 	go func() { defer wg.Done(); found.brew = readBrewDrift(repoRoot) }()
 	go func() { defer wg.Done(); found.prefs = readPrefsDrift(repoRoot) }()
 	go func() { defer wg.Done(); found.login = readLoginDrift(repoRoot) }()
@@ -1475,8 +1477,9 @@ func collect(repoRoot, home, binDir string) []group {
 	go func() { defer wg.Done(); up = checkUpkeep(repoRoot, home, binDir) }()
 	go func() { defer wg.Done(); tm = checkTimeMachine() }()
 	go func() { defer wg.Done(); tidy = readTidy(repoRoot, home) }()
+	go func() { defer wg.Done(); rt = readRuntimes(repoRoot, home) }()
 	wg.Wait()
-	up = withLines(up, tidyLines(tidy))
+	up = withLines(up, append(runtimeLines(rt), tidyLines(tidy)...))
 	un := unrecordedPanel(repoRoot, home, found, repos)
 	inst := checkInstallation(repoRoot, home, binDir, found)
 	return []group{un, up, tm, inst}

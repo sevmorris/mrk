@@ -92,7 +92,7 @@ func readTidy(repoRoot, home string) tidyReading {
 	r := parseTidy(out)
 	r.at = now()
 	if r.err == nil {
-		saveTidy(cache, out)
+		saveCache(cache, out)
 	}
 	return r
 }
@@ -134,14 +134,14 @@ func parseTidy(out []byte) tidyReading {
 	return r
 }
 
-// saveTidy keeps a survey's lines, through a file beside the cache and a
-// rename, so a run that reads the cache meanwhile never sees half of it. A
-// survey that cannot be kept is run again next time.
-func saveTidy(path string, out []byte) {
+// saveCache keeps the lines of a slow check, through a file beside the cache
+// and a rename, so a run that reads the cache meanwhile never sees half of it.
+// A check that cannot be kept is run again next time.
+func saveCache(path string, out []byte) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".tidy-projects-check-*")
+	f, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*")
 	if err != nil {
 		return
 	}
