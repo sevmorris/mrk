@@ -18,6 +18,7 @@
 /Applications/Logic Pro 12.app
 /Applications/iTerm.app
 /Applications/Claude.app
+/Applications/Claude Duet.app
 /Applications/Antigravity.app
 /Applications/WhatsApp.app
 ~/Work Apps

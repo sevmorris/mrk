@@ -1252,7 +1252,7 @@ mrk-push -- "-starts with a dash"</code></pre>
             <span class="callout-label">Caution</span>
             <div class="callout-body">dock-setup deletes every item from the Dock before it adds the new items, and it does not ask you to confirm. As of 2026-09-10 it does save the layout first: it exports <code>com.apple.dock</code> to <code>~/.mrk/plist-backups/com.apple.dock.plist</code> and appends a <code>defaults import</code> line to <code>~/.mrk/defaults-rollback.sh</code>, so the arrangement can be put back. The snapshot is written once and never refreshed — a second run would otherwise capture the layout dock-setup had just applied and overwrite the original with it.</div>
           </div>
-          <p class="desc">dock-setup fills the Dock with the items that <code>config/dock.txt</code> lists, from left to right, and restarts the Dock. The list is the Dock as it was on 2026-09-28. Its last item is the <code>~/Work Apps</code> directory.</p>
+          <p class="desc">dock-setup fills the Dock with the items that <code>config/dock.txt</code> lists, from left to right, and restarts the Dock. The list is the Dock of this Mac. Its last item is the <code>~/Work Apps</code> directory.</p>
           <pre><code>dock-setup [--dry-run | -n] [--help | -h]
 dock-setup --check</code></pre>
           <ul>
