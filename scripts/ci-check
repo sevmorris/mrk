@@ -28,7 +28,7 @@ check-defaults-desc, a secret scan over every tracked file, check-commit-gates,
 the cleanempties, defaults-rollback, hardening-rollback, macos-updates,
 restore-keys, install-all, new-mac, pinned-downloads, sync-login-items, sync,
 check-picker-desc, check-defaults-desc, topgrade-npm, picard-settings, snapshot-prefs, plist-import-order, setup-safety, undo-files,
-dock-setup, default-apps, mrk-contract, clear-app-caches, zshrc-nvm, check-updates, defaults-watch, home-makefile, update-verdict, update-full, maintain, tidy-projects, prune-deployments, install-apps, make-pull, gitconfig, dead-functions and docs-drift tests in tests/, shellcheck over every tracked bash script,
+dock-setup, default-apps, mrk-contract, clear-app-caches, photon-reset, zshrc-nvm, check-updates, defaults-watch, home-makefile, update-verdict, update-full, maintain, tidy-projects, prune-deployments, install-apps, make-pull, gitconfig, dead-functions and docs-drift tests in tests/, shellcheck over every tracked bash script,
 and gofmt, `go vet` and `go test` for each
 directory under tools/.
 
@@ -296,6 +296,12 @@ gate "mrk-contract" "$REPO_ROOT/tests/mrk-contract.sh"
 # 2026-09-28 it cleared Helium's GPU caches daily and at login, which only made
 # Helium recompile them. Audit 18.
 gate "clear app caches" "$REPO_ROOT/tests/clear-app-caches.sh"
+
+# photon-reset on databases made here, with Photon's helper stubbed: a build
+# whose row is in the -wal file alone is found. Until 2026-12-24 it read the
+# database without that file, and could warn about a build that has models.
+# Audit 26, DD-7.
+gate "photon-reset" "$REPO_ROOT/tests/photon-reset.sh"
 
 # .zshrc's nvm block in a bare zsh, with a stub nvm: loaded with --no-use and
 # the default alias's newest Node put on PATH directly, nvm use only as the
