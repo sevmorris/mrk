@@ -1,0 +1,181 @@
+#!/bin/bash
+# rx-update-check: compare the installed iZotope RX Audio Editor version with the
+# "Latest update" iZotope lists on its public downloads page, and post a macOS
+# notification when a newer build (or a new major version) is out.
+#
+# The local.rx-update-check LaunchAgent runs it each day at 11:00.
+# Log:   ~/Library/Logs/rx-update-check.log, which the agent writes
+# State: ~/Library/Application Support/rx-update-check/
+#
+# Like the clear-* scripts, it runs unattended and depends on nothing but
+# itself, so the help guard is spelled out here and not sourced from lib.sh.
+
+set -u
+
+usage() {
+  cat <<'EOT'
+rx-update-check — tell me when a new version of iZotope RX is out
+
+Usage:
+  rx-update-check [--status]
+
+Options:
+  --status        Print the versions. Send no notification, and record nothing
+  -h, --help      Show this help
+
+rx-update-check compares the iZotope RX Audio Editor in /Applications with the
+versions on iZotope's public downloads page. It sends a macOS notification when
+a newer build or a new major version is out, and again after 7 days if you did
+not install it. It downloads no installer. The local.rx-update-check LaunchAgent
+runs it each day at 11:00, and writes ~/Library/Logs/rx-update-check.log.
+EOT
+}
+
+STATUS_ONLY=0
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  --status)  STATUS_ONLY=1; shift ;;
+esac
+if [ $# -gt 0 ]; then
+  usage >&2; printf '\nunknown argument: %s\n' "$1" >&2; exit 2
+fi
+
+if [ -z "${HOME:-}" ] || [ ! -d "$HOME" ]; then
+  echo "error: HOME is unset or not a directory" >&2
+  exit 1
+fi
+
+# Use the macOS system tools, so a run from an interactive shell (where Homebrew's
+# GNU coreutils or ugrep may come first) behaves the same as the launchd run.
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+
+PAGE_URL="https://izotope.com/pages/product-downloads"
+USER_AGENT="rx-update-check/1.0 (personal update checker; macOS)"
+REMIND_DAYS=7          # re-notify about the same version after this many days
+STATE_DIR="$HOME/Library/Application Support/rx-update-check"
+# The tests replace these three.
+APPS_DIR=${RX_UPDATE_APPS_DIR:-/Applications}
+CURL=${RX_UPDATE_CURL:-/usr/bin/curl}
+OSASCRIPT=${RX_UPDATE_OSASCRIPT:-/usr/bin/osascript}
+
+# --status records nothing. Before it came into mrk it marked an update as
+# notified without sending the notification, so a look by hand kept the daily
+# run quiet about that update for a week.
+[ "$STATUS_ONLY" = 1 ] || mkdir -p "$STATE_DIR"
+
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
+
+notify() {  # notify <title> <message>
+    [ "$STATUS_ONLY" = 1 ] && return
+    "$OSASCRIPT" - "$1" "$2" <<'OSA'
+on run argv
+    display notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"
+end run
+OSA
+}
+
+# Prints 1 if version $1 is newer than version $2, else 0.
+newer() {
+    [ "$1" = "$2" ] && { echo 0; return; }
+    top=$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n -k4,4n | tail -1)
+    [ "$top" = "$1" ] && echo 1 || echo 0
+}
+
+# Notify at most once per key every REMIND_DAYS days.
+due() {  # due <key>
+    f="$STATE_DIR/notified-$1"
+    [ -f "$f" ] || return 0
+    [ -n "$(find "$f" -mtime +"$((REMIND_DAYS - 1))" 2>/dev/null)" ]
+}
+mark() { [ "$STATUS_ONLY" = 1 ] || touch "$STATE_DIR/notified-$1"; }
+
+# --- Installed version: the newest "iZotope RX <n> Audio Editor.app" in /Applications
+installed=""
+app=""
+for a in "$APPS_DIR"/iZotope\ RX\ *\ Audio\ Editor.app; do
+    [ -d "$a" ] || continue
+    v=$(/usr/bin/defaults read "$a/Contents/Info" CFBundleShortVersionString 2>/dev/null) || continue
+    if [ -z "$installed" ] || [ "$(newer "$v" "$installed")" = 1 ]; then
+        installed=$v; app=$a
+    fi
+done
+if [ -z "$installed" ]; then
+    log "No iZotope RX Audio Editor found in $APPS_DIR; nothing to check."
+    exit 0
+fi
+major=${installed%%.*}
+
+# --- Published versions: "RX <n> Advanced|Standard|Elements ... Latest update: x.y.z"
+# The site sits behind Cloudflare, which challenges vague browser-like user agents
+# but lets a client that identifies itself through. Keep this honest; don't disguise it.
+tmp=$(mktemp "${TMPDIR:-/tmp}/rx-update-check.XXXXXX") || exit 1
+code=$("$CURL" -sSL --max-time 30 -A "$USER_AGENT" -o "$tmp" -w '%{http_code}' "$PAGE_URL" 2>/dev/null)
+rc=$?
+html=$(cat "$tmp"); rm -f "$tmp"
+if [ "$rc" -ne 0 ]; then
+    log "Could not reach $PAGE_URL (offline? curl exit $rc). Installed: $installed"
+    exit 0
+fi
+if [ "$code" != 200 ]; then
+    n=$(( $(cat "$STATE_DIR/blocked-count" 2>/dev/null || echo 0) + 1 ))
+    [ "$STATUS_ONLY" = 1 ] || echo "$n" > "$STATE_DIR/blocked-count"
+    log "iZotope's page answered HTTP $code instead of the page (failure $n in a row). Installed: $installed"
+    if [ "$n" -ge 3 ] && due blocked; then
+        notify "RX update check is being blocked" "iZotope's downloads page has refused the check $n times in a row (HTTP $code). Check izotope.com/pages/product-downloads by hand."
+        mark blocked
+    fi
+    exit 0
+fi
+[ "$STATUS_ONLY" = 1 ] || rm -f "$STATE_DIR/blocked-count" "$STATE_DIR/notified-blocked"
+pairs=$(printf '%s' "$html" | tr '\n' ' ' \
+    | grep -oE 'product-downloads__title">RX [0-9]+ (Advanced|Standard|Elements)</h3>[^L]{0,200}Latest update: *[0-9][0-9.]*' \
+    | sed -E 's/.*">RX ([0-9]+) ([A-Za-z]+)<.*Latest update: *([0-9.]+).*/\1 \3/')
+
+if [ -z "$pairs" ]; then
+    log "Page fetched but no RX versions found; iZotope may have changed the page layout."
+    if due page-layout; then
+        notify "RX update check needs attention" "Couldn't find RX versions on iZotope's downloads page. Check izotope.com/pages/product-downloads by hand."
+        mark page-layout
+    fi
+    exit 1
+fi
+[ "$STATUS_ONLY" = 1 ] || rm -f "$STATE_DIR/notified-page-layout"
+
+latest_same=""   # newest build of the installed major version (free update)
+latest_any=""    # newest RX of any major version
+while read -r m v; do
+    [ -z "$v" ] && continue
+    if [ "$m" = "$major" ] && { [ -z "$latest_same" ] || [ "$(newer "$v" "$latest_same")" = 1 ]; }; then
+        latest_same=$v
+    fi
+    if [ -z "$latest_any" ] || [ "$(newer "$v" "$latest_any")" = 1 ]; then
+        latest_any=$v
+    fi
+done <<EOF
+$pairs
+EOF
+
+log "Installed: $installed ($app) | latest RX $major: ${latest_same:-none listed} | newest RX overall: $latest_any"
+
+status=0
+if [ -n "$latest_same" ] && [ "$(newer "$latest_same" "$installed")" = 1 ]; then
+    status=10
+    if due "$latest_same"; then
+        notify "iZotope RX $latest_same is available" "You have $installed. Log in at izotope.com/pages/product-downloads to get the installer."
+        mark "$latest_same"
+    fi
+fi
+any_major=${latest_any%%.*}
+if [ "$any_major" -gt "$major" ] 2>/dev/null; then
+    status=10
+    if due "major-$any_major"; then
+        notify "iZotope RX $any_major is out" "A new major version ($latest_any) is listed. It's usually a paid upgrade from RX $major."
+        mark "major-$any_major"
+    fi
+fi
+
+if [ "$STATUS_ONLY" = 1 ]; then
+    if [ "$status" = 0 ]; then echo "Up to date: RX $installed"; else echo "Update available: you have $installed, latest RX $major is ${latest_same:-?}, newest RX is $latest_any"; fi
+fi
+exit 0

@@ -52,6 +52,10 @@
 #    of apps config/companion-apps.txt lists, as words. Each changed in a
 #    one-line commit, and on 2026-11-18 README still said seven and nine where
 #    there were eight and ten (audit 24, BB-5).
+# 13. post-install, uninstall and nuke-mrk each name every LaunchAgent in
+#    assets/launchagents/, and each plist's Label is its file name. An agent
+#    that uninstall misses keeps its schedule after mrk is gone. README, the
+#    manual and BIN-1 give the number of agents. Audit 26, DD-9.
 #
 # Read-only, apart from that dry run, which a scratch HOME keeps to itself.
 # ci-check runs it.
@@ -527,5 +531,30 @@ if [[ "$said_login" == "$n_login" && "$said_apps" == "$n_apps" ]]; then
 else
   fail "config/login-items.txt lists $n_login login items and config/companion-apps.txt $n_apps apps; README says ${said_login:-no number} and ${said_apps:-no number}"
 fi
+
+# ── 13. The LaunchAgents: installed, removed and counted ─────────────────────
+
+agent_fails=$fails agents=""
+for f in "$REPO_ROOT"/assets/launchagents/*.plist; do
+  label=$(basename "$f" .plist)
+  agents+=$label$'\n'
+  grep -qF "<string>$label</string>" <<<"$(grep -A1 '<key>Label</key>' "$f")" \
+    || fail "$(basename "$f"): its Label is not its file name, which uninstall and nuke-mrk go by"
+done
+agents=$(grep . <<<"$agents" | sort)
+n_agents=$(grep -c . <<<"$agents")
+installed=$(sed -nE 's/^install_launch_agent "(.*)\.plist".*/\1/p' "$REPO_ROOT/scripts/post-install" | sort)
+[[ "$installed" == "$agents" ]] \
+  || fail "assets/launchagents/ holds $(paste -sd' ' - <<<"$agents"), and post-install installs $(paste -sd' ' - <<<"$installed")"
+for f in scripts/uninstall bin/nuke-mrk; do
+  removed=$(sed -nE 's/^for label in (com\.user\..*); do$/\1/p' "$REPO_ROOT/$f" | tr ' ' '\n' | sort)
+  [[ "$removed" == "$agents" ]] \
+    || fail "$f removes ${removed:+$(paste -sd' ' - <<<"$removed")}, and assets/launchagents/ holds $(paste -sd' ' - <<<"$agents")"
+done
+for f in README.md docs/manual.md docs/bin/mrk-usage.html; do
+  said=$(grep -oE '([Cc]opies|installs|the|and) (one|two|three|four|five|six|seven|eight|nine|ten) (Launch)?[Aa]gents' "$REPO_ROOT/$f" | awk '{ print $2 }' | number | sort -u | paste -sd' ' -)
+  [[ "$said" == "$n_agents" ]] || fail "$f says ${said:-no number} LaunchAgents, and assets/launchagents/ holds $n_agents"
+done
+(( fails > agent_fails )) || pass "post-install, uninstall and nuke-mrk name the $n_agents LaunchAgents, and the documents count them"
 
 (( fails == 0 ))
