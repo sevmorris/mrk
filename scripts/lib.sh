@@ -823,7 +823,7 @@ scan_for_secrets() {
     # Binary plists are not greppable — the patterns below would silently match
     # nothing. snapshot-prefs converts its own `defaults export` output, but
     # Application Support and config-tree files are copied verbatim and are
-    # routinely bplist00 (Loopback Devices.plist, SoundSource Sources.plist).
+    # routinely bplist00 (Loopback Devices.plist).
     # Scan an xml1 copy; the stored file is left untouched.
     target="$file"
     tmp_xml=""

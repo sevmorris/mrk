@@ -64,14 +64,28 @@ if ! "$HELPER" --prepare-installed-models; then
   exit 1
 fi
 
-# Name the builds the models are prepared for. The database is read with
-# immutable=1, because Photon's own process holds it in WAL mode and a plain
-# read-only open fails when no -wal file is present. This report is
-# information only: the helper's exit status is the result.
+# prepared_builds — the macOS builds that Photon's database names, one a line.
+#
+# Photon keeps the database in WAL mode, so the newest rows can be in its -wal
+# file alone, and stay there after Photon quits. mode=ro reads that file.
+# immutable=1 does not, and would miss the build just prepared, but mode=ro
+# cannot open the database when there is no -wal file. So immutable=1 is only
+# for when mode=ro fails. Audit 26, DD-7.
+prepared_builds() {
+  local mode rows
+  for mode in mode=ro immutable=1; do
+    if rows=$(sqlite3 "file:$MODEL_DB?$mode" \
+      "SELECT DISTINCT json_extract(serialized, '\$.environment.runtimeVersion') FROM prepared_artifacts;" 2>/dev/null); then
+      sed -n 's/.*os-build:\(.*\)$/\1/p' <<<"$rows" | sort -u
+      return 0
+    fi
+  done
+}
+
+# Name the builds the models are prepared for. This report is information
+# only: the helper's exit status is the result.
 if command -v sqlite3 >/dev/null && [[ -f "$MODEL_DB" ]]; then
-  builds=$(sqlite3 "file:$MODEL_DB?immutable=1" \
-    "SELECT DISTINCT json_extract(serialized, '\$.environment.runtimeVersion') FROM prepared_artifacts;" 2>/dev/null \
-    | sed -n 's/.*os-build:\(.*\)$/\1/p' | sort -u | tr '\n' ' ')
+  builds=$(prepared_builds | tr '\n' ' ')
   if [[ -n "$build" && " $builds " == *" $build "* ]]; then
     echo "✓ Models are prepared for build $build. Open Photon and load the file again."
   elif [[ -n "$builds" ]]; then

@@ -818,7 +818,6 @@ restore_app_support(){
 
 if [[ -d "$LOCAL_PREFS_DIR" ]]; then
   restore_app_support "Loopback"    "Loopback"    "Devices.plist" "RecentApps.plist" || failed=$(( failed + 1 ))
-  restore_app_support "SoundSource" "SoundSource" "Presets.plist" "CustomPresets.plist" "Sources.plist" "Models.plist" || failed=$(( failed + 1 ))
 fi
 
 ###############################################################################

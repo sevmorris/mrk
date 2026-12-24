@@ -24,13 +24,11 @@ com.WavesAudio.central	WavesCentral.plist	/Applications/Waves Central.app	Waves 
 com.aone.keka	Keka.plist	/Applications/Keka.app	Keka
 com.goodsnooze.MacWhisper	MacWhisper.plist	/Applications/MacWhisper.app	MacWhisper
 com.googlecode.iterm2	iTerm2.plist	/Applications/iTerm.app	iTerm2
-com.hegenberg.BetterSnapTool	BetterSnapTool.plist	/Applications/BetterSnapTool.app	BetterSnapTool
 com.raycast.macos	Raycast.plist	/Applications/Raycast.app	Raycast
 com.rogueamoeba.Loopback	Loopback.plist	/Applications/Loopback.app	Loopback
 com.rogueamoeba.Piezo	Piezo.plist	/Applications/Piezo.app	Piezo
 com.rogueamoeba.audiohijack	AudioHijack.plist	/Applications/Audio Hijack.app	Audio Hijack
 com.rogueamoeba.farrago	Farrago.plist	/Applications/Farrago.app	Farrago
-com.rogueamoeba.soundsource	SoundSource.plist	/Applications/SoundSource.app	SoundSource
 com.sevmorris.scwegbrowser	BigLouieBrowser.plist	/Applications/Big Louie Browser.app	Big Louie Browser
 com.tclementdev.timemachineeditor.application	TimeMachineEditor.plist	/Applications/TimeMachineEditor.app	TimeMachineEditor
 org.musicbrainz.Picard	Picard.plist	/Applications/MusicBrainz Picard.app	MusicBrainz Picard

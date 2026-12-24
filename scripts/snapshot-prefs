@@ -366,10 +366,10 @@ snapshot_plist(){
   fi
   # An installed app that has never been set up has no domain, and `defaults
   # export` does not fail on one: it writes an empty dict, which would replace
-  # the copy saved from the last machine and be pushed. BetterSnapTool comes
-  # from the App Store, which is installed by hand after post-install has run,
-  # so on a new Mac it sits in exactly that state until post-install runs
-  # again. `defaults read` exits 1 for an absent or empty domain alike.
+  # the copy saved from the last machine and be pushed. An app installed by
+  # hand after post-install has run sits in exactly that state until it is
+  # opened, or post-install runs again. `defaults read` exits 1 for an absent
+  # or empty domain alike.
   if ! defaults_timeout read "$src" >/dev/null 2>&1; then
     log "Skipping $name (no preferences here yet — the saved copy is kept)"
     return 0
@@ -555,10 +555,6 @@ snapshot_app_support(){
 # Loopback routing configurations
 snapshot_app_support "Loopback" "Loopback" \
   "Devices.plist" "RecentApps.plist"
-
-# SoundSource device presets and routing
-snapshot_app_support "SoundSource" "SoundSource" \
-  "Presets.plist" "CustomPresets.plist" "Sources.plist" "Models.plist"
 
 # ── Preference directories (file trees, not defaults domains) ─────────────────
 
@@ -843,11 +839,11 @@ git add -A -- "${add_specs[@]}"
 # included, so post-install restores what the app wrote.
 #
 # FILE|KEY, both globs. FILE is the path in mrk-prefs; KEY matches a key at any
-# depth, so one rule covers a uuid in every SoundSource model. Taken from what
+# depth, so one rule covers an alias in every Loopback device. Taken from what
 # changed in those sixty commits, not from guesses. A key earns a place by
 # changing without anyone changing a setting; a value someone moves while using
 # the app (Farrago's masterVolume) or a table an app keeps of what it has seen
-# with settings inside it (BetterSnapTool's BSTAppSettings) still counts.
+# with settings inside it still counts.
 #
 # Kept here, not in config/ beside the apps. config/ holds choices, such as
 # which apps to keep; these are facts about how an app behaves, each earned by
@@ -865,14 +861,8 @@ PREFS_NOISE=(
   'Raycast.plist|raycast-updates-lastAppUpdateCheckDate' 'Raycast.plist|raycast-updates-whatsNewItemDisplayDate'
   'Raycast.plist|raycast-updates-lastTargetCommitishInstalled' 'Raycast.plist|database_lastValidAppVersion'
   'Raycast.plist|calculator_currenciesRefresh' 'Raycast.plist|amplitudePulseAnalyticsTracker_nextHeartbeatDate'
-  'BetterSnapTool.plist|BSTDidLaunchTime' 'BetterSnapTool.plist|BSTDidSucceedLaunchTime'
-  'BetterSnapTool.plist|savedWindowInformation'
-  # SoundSource gives its hotkeys and popover a new uuid and identifier at every
-  # save; nothing else in them changes. An alias or bookmark is re-encoded on
-  # its own too, and always sits beside the path it points at, which still counts.
-  'SoundSource.plist|uuid' 'SoundSource.plist|identifier' 'SoundSource.plist|mainPopoverState'
-  'SoundSource.plist|lastKnownUpdateVersion' 'SoundSource.plist|bluetoothDevicesSeen'
-  'app-support/SoundSource/*|uuid' 'app-support/SoundSource/*|popoverState' 'app-support/SoundSource/*|alias'
+  # An alias or bookmark is re-encoded on its own, and always sits beside the
+  # path it points at, which still counts.
   'app-support/Loopback/*|alias' 'app-support/Loopback/*|bookmark'
   'Farrago.plist|BoardViewSplitPositionsV2' 'Farrago.plist|boardWindow'
   'AudioHijack.plist|homeWindowState' 'AudioHijack.plist|homeWindowShown' 'AudioHijack.plist|AULastKnownViewSize'
@@ -897,7 +887,7 @@ PREFS_NOISE=(
 #
 # Values are compared as what they hold, not as bytes: a value that is itself a
 # plist, an NSKeyedArchiver archive or JSON is decoded first. Ice wrote the same
-# JSON with its keys in a new order twelve times, and BetterSnapTool archives
+# JSON with its keys in a new order twelve times, and BetterSnapTool archived
 # the same objects in a new order. A plist either copy of which cannot be read
 # counts as changed.
 plist_changes() {
