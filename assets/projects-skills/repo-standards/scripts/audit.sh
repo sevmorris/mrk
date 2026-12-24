@@ -4,8 +4,8 @@
 # release-standards covers the release machinery inside each app. This covers
 # everything around it, for every repository on the account: branch rules,
 # deleting a branch when its pull request merges, secret push protection,
-# vulnerability alerts, Pages, licence, README, tests in CI, the runners CI
-# tests on, which repositories start Mac tests by themselves, current CI
+# vulnerability alerts, Pages, licence, README, tests in CI, release scripts
+# linted in CI, the runners CI tests on, which repositories start Mac tests by themselves, current CI
 # actions, CI runs that a new push cancels, and no committed executables. It
 # reads the published state from GitHub, so a repository with no clone here is
 # still audited. It changes nothing.
@@ -166,7 +166,7 @@ exempt() { # repo standard -> prints the reason if exempt
 # Each prints: yes | -- | n/a, then a tab and a note. -- always carries the note
 # that says what to do.
 
-STANDARDS=(branch-rules auto-delete push-protect vuln-alerts no-binaries nojekyll pages-https homepage deploys licence readme tests-in-ci ci-matrix ci-mac-auto ci-current ci-cancel)
+STANDARDS=(branch-rules auto-delete push-protect vuln-alerts no-binaries nojekyll pages-https homepage deploys licence readme tests-in-ci script-lint ci-matrix ci-mac-auto ci-current ci-cancel)
 
 audit_repo() { # name visibility default_branch -> one TSV line per standard
   local r="$1" vis="$2" def="$3" j tree
@@ -262,7 +262,7 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
   if [[ -n $wf && $(gh api "repos/$OWNER/$r/actions/permissions" --jq '.enabled' 2>/dev/null) == false ]]; then
     wf=""; no_wf="Actions is off, so no workflow runs"
   fi
-  local wftext="" one pr_runs=0 nocancel="" triggers mac_tests=0 mac_push="" mac_pr=""
+  local wftext="" one pr_runs=0 nocancel="" triggers mac_tests=0 mac_push="" mac_pr="" lint_sc=0 lint_zsh=0
   if [[ -n $wf ]]; then
     while IFS= read -r f; do
       one=$(gh api "repos/$OWNER/$r/contents/$f?ref=$def" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null)
@@ -273,6 +273,12 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
       if $GREP -qE '(^|[[:space:],[])pull_request(_target)?([[:space:]:,]|\]|$)' <<<"$one"; then
         pr_runs=1
         $GREP -qE '^[[:space:]]*cancel-in-progress:[[:space:]]*[^[:space:]f]' <<<"$one" || nocancel+="${f##*/} "
+      fi
+      # script-lint, file by file too: only a workflow that a pull request
+      # starts counts, since one started by hand checks nothing by itself.
+      if $GREP -qE '(^|[[:space:],[])pull_request([[:space:]:,]|\]|$)' <<<"$one"; then
+        $GREP -qE '(^|[^A-Za-z])shellcheck[[:space:]]+[^[:space:]]' <<<"$one" && lint_sc=1
+        $GREP -qE 'zsh -n[[:space:]]' <<<"$one" && lint_zsh=1
       fi
       # ci-mac-auto, file by file too: what starts the workflow that holds the
       # Mac tests. Only its `on:` block counts, since a step can say `git push`.
@@ -288,6 +294,17 @@ audit_repo() { # name visibility default_branch -> one TSV line per standard
   elif (( ! pr_runs )); then out ci-cancel n/a "no workflow runs on pull requests"
   elif [[ -z $nocancel ]]; then out ci-cancel yes
   else out ci-cancel -- "${nocancel% }: a new push leaves the old run going (mrk's ci.yml has the concurrency block)"; fi
+  # script-lint: a repository that releases with release.sh checks its scripts on
+  # every pull request, release.sh with zsh's own parser.
+  if ! has '^release\.sh$'; then out script-lint n/a "no release.sh"
+  elif [[ $no_wf == Actions* ]]; then out script-lint n/a "$no_wf"
+  elif (( lint_sc && lint_zsh )); then out script-lint yes
+  else
+    local unlinted=""
+    (( lint_sc )) || unlinted="the bash scripts (shellcheck)"
+    (( lint_zsh )) || unlinted+="${unlinted:+ and }release.sh (zsh -n)"
+    out script-lint -- "no pull request checks $unlinted: port Dipstick's lint.yml"
+  fi
   # A command split with trailing backslashes is one command: `xcodebuild \`
   # on one line and `test` four lines down is how both app workflows run it.
   local runs_tests='xcodebuild[^#]*[[:space:]]test([[:space:]]|$)|swift test|go test|npm (run )?test|npx vitest|vitest run|pytest|ci-check|make check'
