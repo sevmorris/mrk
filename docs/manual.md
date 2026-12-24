@@ -593,13 +593,21 @@ make snapshot-keys
 
 The script refuses to write inside `~/mrk` or `~/.mrk`, because `nuke-mrk` deletes both. Copy the archive to an encrypted external disk, and keep the passphrase in your password manager.
 
-**2. Export the KeyVault vault**
+**2. Export the KeyVault vault and the browser passwords**
 
 `snapshot-keys` covers the key files. It does not cover the secrets KeyVault owns.
 
 Start KeyVault, and export the vault. KeyVault writes its own passphrase-encrypted OpenPGP archive, which holds the API keys, the notes and the stored files. Put that archive on the transfer disk too.
 
 > **Note:** The two archives hold different things, and you need both. `snapshot-keys` holds the files in `~/.ssh` and `~/.gnupg`, the signing identities and DoublEnder's Cloud credentials. The KeyVault export holds the API keys and the notes from the login Keychain, and the files that KeyVault stores. Neither one holds the other's contents.
+
+> **Caution:** Export the passwords of Big Louie Browser before you erase this Mac. The browser encrypts them with keys in the login Keychain of this Mac. mrk and Magic Backup Machine do not copy those keys, so a new Mac cannot open the saved passwords.
+
+1. In Big Louie Browser, select **File → Export → Passwords…**, and save the file on the encrypted transfer disk. The file is plain text. Do not save it in a folder that a cloud service or a backup copies.
+2. Select **File → Export → Bookmarks…**, and save that file on the same disk.
+3. Write down the saved cards, identities and notes. The export does not hold them. Keep them in your password manager.
+
+On the new machine, select **File → Import Bookmarks and Passwords…** in the browser. Then delete the password file.
 
 **3. Sync the Brewfile**
 
@@ -655,7 +663,7 @@ Files a repository ignores are not pushed either; Magic Backup Machine's copy ca
 
 **9. Run a Magic Backup Machine backup**
 
-Open Magic Backup Machine and run a full backup to the local and external destinations. It copies the Logic Pro projects, the audio presets, the browser profiles in its sources and the other data that mrk does not manage, and `~/Projects`. Run it after step 7: its copy of `~/Projects` is the only one of what `pushall` leaves off GitHub.
+Open Magic Backup Machine and run a full backup to the local and external destinations. It copies the Logic Pro projects, the audio presets, the browser profiles in its sources and the other data that mrk does not manage, and `~/Projects`. Run it after step 8: its copy of `~/Projects` is the only one of what `pushall` leaves off GitHub.
 
 **10. Verify SSH authentication**
 
@@ -675,7 +683,7 @@ Write down the apps, the license keys and the settings that mrk does not manage:
 - The software licenses. Export them from your license manager.
 - The system settings that `defaults write` does not cover.
 - The VPN configurations and the certificates.
-- The browser extensions. Safari's extensions come from the App Store, and Chrome and Brave can carry theirs with their own sync.
+- The browser extensions. Safari's extensions come from the App Store, and Chrome and Brave can carry theirs with their own sync. Add the extensions of Big Louie Browser again by hand.
 
 ---
 
