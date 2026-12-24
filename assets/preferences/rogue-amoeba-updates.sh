@@ -21,7 +21,7 @@ disabled=0
 # bundle id|app name in /Applications.
 #
 # Only an installed app gets the keys, as in every other app-defaults script.
-# This one used to write all six domains whether or not the app was there, and
+# This one used to write every domain whether or not the app was there, and
 # post-install imports a saved plist only into an empty domain: an app installed
 # after the first run of post-install found its domain already holding these
 # two keys, and its saved preferences were never imported.
@@ -30,7 +30,6 @@ apps=(
   "com.rogueamoeba.Fission|Fission"
   "com.rogueamoeba.Loopback|Loopback"
   "com.rogueamoeba.Piezo|Piezo"
-  "com.rogueamoeba.soundsource|SoundSource"
   "com.rogueamoeba.farrago|Farrago"
 )
 

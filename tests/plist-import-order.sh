@@ -174,13 +174,12 @@ ENTRIES="$W/entries"
 mrk_config_entries "$R/config/app-prefs.tsv" | awk -F'\t' -v OFS='\t' '{ print $3, $1, $2, $4 }' > "$ENTRIES"
 n_entries=$(wc -l < "$ENTRIES" | tr -d ' ')
 
-# The W-2 names, less Helium, which is no longer installed. Each checks a key
+# The W-2 names, less Helium and SoundSource, which are no longer installed. Each checks a key
 # its defaults script writes, holding the
 # opposite value in the saved plist, so the result shows which write came last.
 W2_CHECKS="$W/w2"
 cat > "$W2_CHECKS" <<'EOF'
 com.rogueamoeba.Loopback	SUAutomaticallyUpdate	1	0
-com.rogueamoeba.soundsource	SUAutomaticallyUpdate	1	0
 com.rogueamoeba.audiohijack	applicationTheme	0	2
 com.rogueamoeba.farrago	SUAutomaticallyUpdate	1	0
 com.rogueamoeba.Piezo	SUAllowsAutomaticUpdates	1	0

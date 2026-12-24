@@ -10,8 +10,7 @@ Each name links to its App Store page.
 | App | Notes |
 |---|---|
 | [Amphetamine](https://apps.apple.com/app/id937984704) | |
-| [BetterSnapTool](https://apps.apple.com/app/id417375580) | `post-install` restores its preferences and registers its login item — run `make post-install` again after installing it |
-| [Chrono Plus - Time Tracker](https://apps.apple.com/app/id946047238) | `post-install` registers its login item — same re-run applies |
+| [Chrono Plus - Time Tracker](https://apps.apple.com/app/id946047238) | `post-install` registers its login item — run `make post-install` again after installing it |
 | [Encrypto](https://apps.apple.com/app/id935235287) | |
 | [Final Cut Pro](https://apps.apple.com/app/id424389933) | Large download |
 | [Hush \| AI for Spoken Audio](https://apps.apple.com/app/id1664181766) | |
@@ -60,4 +59,4 @@ same day. GarageBand's sounds were left in `/Library/Application Support/GarageB
 `/Library/Audio/Apple Loops`: Logic Pro reads the loops and the instrument library.
 
 Pure Paste was not on this Mac on 2026-11-05, and was taken off the list that day (audit 23,
-AA-18).
+AA-18). BetterSnapTool was not on it on 2026-12-24, and was taken off that day (audit 26, DD-5).
