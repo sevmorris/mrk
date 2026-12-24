@@ -60,7 +60,9 @@ lists, and of every io.github.sevmorris.* app but KeyVault, into
 repo. It refuses a line of config/app-prefs.tsv that is not one app, before it
 exports anything. It does not quit any app: defaults export asks the
 preferences system, which has an open app's changes as soon as it makes them.
-An app with no preferences yet is skipped, and its saved copy kept.
+An app with no preferences yet is skipped, and its saved copy kept. Of Big
+Louie Browser, only the settings are saved: the names of sites, and records
+that the browser keeps for itself, never reach mrk-prefs.
 
 A plist that differs from the last commit only in keys that change on their
 own (update-check times, window and menu bar positions, launch counters, the
@@ -144,6 +146,7 @@ SNAPSHOT_SKIPPED=()
 SNAPSHOT_DENIED=()
 SNAPSHOT_UNREAD=()
 DRY_SCRATCH=""
+KEEP_SCRATCH=""
 on_exit(){
   if (( ${#SNAPSHOT_SKIPPED[@]} > 0 )); then
     warn "Skipped ${#SNAPSHOT_SKIPPED[@]} app(s) — export failed or timed out: ${SNAPSHOT_SKIPPED[*]}"
@@ -153,6 +156,7 @@ on_exit(){
     info "Give the app that runs this permission to get the data of other apps (System Settings → Privacy & Security), and run it again."
   fi
   if [[ -n "$DRY_SCRATCH" ]]; then rm -rf "$DRY_SCRATCH"; fi
+  if [[ -n "$KEEP_SCRATCH" ]]; then rm -rf "$KEEP_SCRATCH"; fi
 }
 trap on_exit EXIT
 
@@ -274,8 +278,78 @@ fi
 
 # ── Plist exports (defaults export) ──────────────────────────────────────────
 
+# The plists that are not saved whole: FILE|KEY to keep a key, and FILE|!KEY to
+# leave out one that a keep rule matches. Both are globs, over top-level keys.
+# A file with no rule here is saved whole. PREFS_NOISE, below, is another thing:
+# it decides what makes a commit, and filters nothing.
+#
+# Big Louie Browser is a DuckDuckGo fork, and one domain holds its settings, the
+# names of sites, and what the browser did on this Mac. A keep list, so a key
+# that a later version adds stays out until a rule here names it.
+#   - Names of sites: the zoom level set for one site, the sites that must not
+#     offer to save a password, and the ones excepted from the Fire button and
+#     from tracker blocking. Browsing does not belong in a git history.
+#   - Marks for work done once, whose result is kept outside the domain. With
+#     scweg.searchPageNoAIDefaultsApplied restored, a new Mac would never turn
+#     off the AI answers of DuckDuckGo search; with autoplay.seeded-domains, the
+#     video sites would never get their autoplay permission.
+# The marks kept are those whose result is a key kept here. Without them the
+# first launch sets that key again: spelling and grammar checking go on, and
+# pinned tabs go back to one set for each window.
+#
+# Not saved: the settings of the new tab page and of DuckDuckGo search, which
+# are in AppKeyValueStore, a file in the browser's container, beside its own
+# activity records.
+PREFS_KEEP=(
+  'BigLouieBrowser.plist|preferences[._]*'
+  'BigLouieBrowser.plist|!*[dD]omain*' 'BigLouieBrowser.plist|!*website*'
+  'BigLouieBrowser.plist|!preferences.custom-last-used-download-location'
+  'BigLouieBrowser.plist|!preferences.enable-*debug*'
+  'BigLouieBrowser.plist|aichat.enabled' 'BigLouieBrowser.plist|aichat.show*'
+  'BigLouieBrowser.plist|aichat.openAIChatInSidebar' 'BigLouieBrowser.plist|aichat.sendPageContextAutomatically'
+  'BigLouieBrowser.plist|bookmarks.bar.show' 'BigLouieBrowser.plist|bookmarks.bar.center.aligned'
+  'BigLouieBrowser.plist|com.duckduckgo.bookmarks.sort.mode'
+  'BigLouieBrowser.plist|com.duckduckgo.macos.currentThemeNameKey'
+  'BigLouieBrowser.plist|fireproofing.login-detection-enabled'
+  'BigLouieBrowser.plist|pinning.*pinned-views' 'BigLouieBrowser.plist|pinned.tabs.migrated'
+  'BigLouieBrowser.plist|show.toolbars.on.fullscren'
+  'BigLouieBrowser.plist|Web*Enabled'
+  'BigLouieBrowser.plist|spelling.check.enabled.once' 'BigLouieBrowser.plist|grammar.check.enabled.once'
+  'BigLouieBrowser.plist|SUEnableAutomaticChecks' 'BigLouieBrowser.plist|SUAutomaticallyUpdate'
+)
+
+# prefs_keep_rules FILE — the keep rules for FILE, one a line; none when FILE is
+# saved whole.
+prefs_keep_rules(){
+  local rule
+  for rule in "${PREFS_KEEP[@]}"; do
+    [[ "${rule%%|*}" == "$1" ]] && printf '%s\n' "${rule#*|}"
+  done
+  return 0
+}
+
+# prefs_keep SRC DEST RULES — write to DEST the keys of the plist SRC that RULES
+# keep. Return 3, and write nothing, when SRC holds none of them. DEST is
+# written from bytes made whole first, so an error leaves it as it was.
+prefs_keep(){
+  python3 - "$@" <<'PYEOF'
+import fnmatch, pathlib, plistlib, sys
+
+src, dest, rules = sys.argv[1], sys.argv[2], sys.argv[3].splitlines()
+keep = [r for r in rules if not r.startswith("!")]
+drop = [r[1:] for r in rules if r.startswith("!")]
+hit = lambda k, pats: any(fnmatch.fnmatchcase(k, p) for p in pats)
+d = plistlib.loads(pathlib.Path(src).read_bytes())
+kept = {k: v for k, v in d.items() if hit(k, keep) and not hit(k, drop)}
+if not kept:
+    sys.exit(3)
+pathlib.Path(dest).write_bytes(plistlib.dumps(kept, fmt=plistlib.FMT_XML))
+PYEOF
+}
+
 snapshot_plist(){
   local bundle_id="$1" filename="$2" app_path="$3" name="$4" src
+  local rules raw rc
   if [[ ! -d "$app_path" ]]; then
     log "Skipping $name (not installed)"
     return 0
@@ -300,11 +374,35 @@ snapshot_plist(){
     log "Skipping $name (no preferences here yet — the saved copy is kept)"
     return 0
   fi
-  if ! defaults_timeout export "$src" "$LOCAL_PREFS_DIR/$filename"; then
+  # A plist with keep rules is exported to a scratch directory, and only the
+  # keys to keep go into the tree, so no run cut short leaves the rest there.
+  rules=$(prefs_keep_rules "$filename")
+  raw="$LOCAL_PREFS_DIR/$filename"
+  if [[ -n "$rules" ]]; then
+    KEEP_SCRATCH=$(mrk_mktemp_d)
+    raw="$KEEP_SCRATCH/$filename"
+  fi
+  if ! defaults_timeout export "$src" "$raw"; then
     warn "failed to export $name — skipped"
     SNAPSHOT_SKIPPED+=("$name")
     SNAPSHOT_UNREAD+=("$filename")
     return 0
+  fi
+  if [[ -n "$rules" ]]; then
+    rc=0
+    prefs_keep "$raw" "$LOCAL_PREFS_DIR/$filename" "$rules" || rc=$?
+    rm -rf "$KEEP_SCRATCH"
+    KEEP_SCRATCH=""
+    if (( rc == 3 )); then
+      log "Skipping $name (no settings here yet — the saved copy is kept)"
+      return 0
+    fi
+    if (( rc != 0 )); then
+      warn "failed to take the settings out of the $name export — skipped"
+      SNAPSHOT_SKIPPED+=("$name")
+      SNAPSHOT_UNREAD+=("$filename")
+      return 0
+    fi
   fi
   # Convert to xml1 so the secret scan reads text, not binary plist data.
   if ! plutil -convert xml1 "$LOCAL_PREFS_DIR/$filename" 2>/dev/null; then
